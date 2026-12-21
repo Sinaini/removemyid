@@ -33,6 +33,8 @@
         "https://chat.mistral.ai/*",
         "https://www.perplexity.ai/*",
         "https://copilot.microsoft.com/*",
+        "https://copilot.com/*",
+        "https://www.copilot.com/*",
         "https://chat.deepseek.com/*"
       ],
       "js": ["content.js"],
