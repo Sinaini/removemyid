@@ -18,6 +18,8 @@ const STYLE = `
 .list { margin: 6px 0 10px; padding: 0; list-style: none; color: #475569; max-height: 140px; overflow: auto; }
 .list li { display: flex; justify-content: space-between; gap: 12px; padding: 1px 0; }
 .list code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #0f172a; }
+.list.files li { display: block; }
+.list.files strong { color: inherit; font-weight: 600; margin-right: 6px; }
 .row { display: flex; gap: 8px; justify-content: flex-end; }
 button { font: inherit; border-radius: 7px; padding: 6px 10px; cursor: pointer; border: 1px solid #cbd5e1;
   background: #fff; color: #0f172a; }
@@ -163,4 +165,81 @@ export function showNotice(message: string) {
   );
   ok.onclick = dismiss;
   ok.focus();
+}
+
+/** After text files were cleaned on their way in. Disappears on its own. */
+export function showFilesCleaned(cleaned: { name: string; replaced: Replaced[] }[]) {
+  const root = mount();
+  const ok = el("button", { className: "primary", textContent: "OK" });
+  const all = cleaned.flatMap((c) => c.replaced);
+  const names = cleaned.map((c) => c.name).join(", ");
+  root.append(
+    el(
+      "div",
+      { className: "wrap" },
+      el(
+        "div",
+        { className: "card", role: "status" },
+        el("p", { className: "title" }, el("span", { className: "dot" }), `Cleaned ${clip(names)}: hid ${summarise(all)}`),
+        el("p", { className: "muted" }, "The AI gets a copy with placeholders. You'll see the real values in its answer."),
+        list(all),
+        el("div", { className: "row" }, ok)
+      )
+    )
+  );
+  ok.onclick = dismiss;
+  const timer = setTimeout(dismiss, 8000);
+  root.addEventListener("pointerenter", () => clearTimeout(timer), true);
+}
+
+/** Before uploading files we couldn't check. Nothing is uploaded until the user picks. */
+export function showFileGuard(
+  unchecked: { name: string; why: string }[],
+  cleanedCount: number,
+  actions: { onUpload: () => void; onCancel: () => void; onRedactOnSite: () => void }
+) {
+  const root = mount();
+  const upload = el("button", { textContent: "Upload anyway" });
+  const site = el("button", { className: "primary", textContent: "Redact it first" });
+  const cancel = el("button", { textContent: "Cancel" });
+  const ul = el("ul", { className: "list files" });
+  for (const u of unchecked) ul.append(el("li", {}, el("strong", {}, clip(u.name)), el("span", {}, u.why)));
+  root.append(
+    el(
+      "div",
+      { className: "wrap" },
+      el(
+        "div",
+        { className: "card", role: "alertdialog", ariaLabel: "Files RemoveMyID can't check" },
+        el(
+          "p",
+          { className: "title" },
+          el("span", { className: "dot warn" }),
+          unchecked.length === 1 ? "This file wasn't checked for personal data" : `${unchecked.length} files weren't checked for personal data`
+        ),
+        ul,
+        el(
+          "p",
+          { className: "muted" },
+          (cleanedCount ? `Text files in this upload were cleaned. ` : "") +
+            "If it holds names, IDs or contact details, the AI will see them. “Redact it first” opens removemyid.com, which cleans files without uploading them."
+        ),
+        el("div", { className: "row" }, cancel, upload, site)
+      )
+    )
+  );
+  // Closing the card any way other than "Upload anyway" uploads nothing.
+  upload.onclick = () => {
+    dismiss();
+    actions.onUpload();
+  };
+  site.onclick = () => {
+    dismiss();
+    actions.onRedactOnSite();
+  };
+  cancel.onclick = () => {
+    dismiss();
+    actions.onCancel();
+  };
+  site.focus();
 }

@@ -2,7 +2,8 @@
 import { createVault, defaultRedactionOptions, isCategory, type Vault, type VaultConfig, type VaultSnapshot } from "@removemyid/core";
 import { addStats, loadSettings, loadVault, saveVault, vaultKey, type Settings } from "./settings";
 import { createRestorer } from "./restoreDom";
-import { showToast, showSendGuard, showNotice } from "./ui";
+import { showToast, showSendGuard, showNotice, showFilesCleaned, showFileGuard } from "./ui";
+import { cleanFiles, describeUnchecked } from "./files";
 
 /**
  * Runs on AI chat sites.
@@ -52,6 +53,11 @@ async function init() {
   });
 
   document.addEventListener("paste", onPaste, true);
+  // Window, capture phase: ahead of every listener the page puts on the
+  // document or its React root, so a file is never read before we clean it.
+  window.addEventListener("change", onFileInput, true);
+  window.addEventListener("input", onFileInput, true);
+  window.addEventListener("drop", onDrop, true);
   document.addEventListener("keydown", onKeyDown, true);
   document.addEventListener("click", onClick, true);
 }
@@ -203,10 +209,12 @@ async function commit(replaced: { category: string }[]) {
 function onPaste(event: ClipboardEvent) {
   if (!settings?.enabled || ours.has(event)) return;
   const el = editableFrom(event.target);
+  if (event.clipboardData && event.clipboardData.files.length > 0) {
+    onPasteFiles(event);
+    return;
+  }
   const text = event.clipboardData?.getData("text/plain");
   if (!el || !text) return;
-  // Files (images, PDFs) pass through untouched; we only rewrite text.
-  if (event.clipboardData && event.clipboardData.files.length > 0) return;
 
   reservePageTokens(vault);
   const { text: safe, replaced } = vault.pseudonymize(text);
@@ -219,6 +227,113 @@ function onPaste(event: ClipboardEvent) {
   showToast(replaced, () => {
     // "Paste original": the user decided this text is fine to share.
     insertText(el, text);
+  });
+}
+
+// ----------------------------------------------------------------- files --
+
+/**
+ * Files reach a chat three ways: the attach button's <input type=file>,
+ * drag and drop, and pasting a file. In each case we stop the event before
+ * the page sees it, clean what we can, and hand the page an equivalent event
+ * carrying the cleaned files. Files we can't check wait for the user.
+ */
+async function vetFiles(files: File[], deliver: (files: File[]) => void, cancel: () => void = () => {}) {
+  reservePageTokens(vault);
+  const result = await cleanFiles(files, vault);
+  const replaced = result.cleaned.flatMap((c) => c.replaced);
+  if (replaced.length) void commit(replaced);
+
+  if (result.unchecked.length === 0) {
+    deliver(result.files);
+    if (result.cleaned.length) showFilesCleaned(result.cleaned);
+    return;
+  }
+  showFileGuard(
+    result.unchecked.map((u) => ({ name: u.file.name, why: describeUnchecked(u) })),
+    result.cleaned.length,
+    {
+      onUpload: () => deliver(result.files),
+      onCancel: cancel,
+      onRedactOnSite: () => {
+        cancel();
+        window.open("https://www.removemyid.com/", "_blank", "noopener");
+      },
+    }
+  );
+}
+
+function fileList(files: File[]): FileList {
+  const dt = new DataTransfer();
+  for (const f of files) dt.items.add(f);
+  return dt.files;
+}
+
+/** Inputs we are re-firing events on, with the cleaned files already set. */
+const releasing = new WeakSet<HTMLInputElement>();
+
+function onFileInput(event: Event) {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || input.type !== "file") return;
+  if (!settings?.enabled || releasing.has(input)) return;
+  const files = [...(input.files ?? [])];
+  if (files.length === 0) return;
+  // Browsers fire input then change for one pick. Hold both; handle once.
+  event.stopImmediatePropagation();
+  if (event.type !== "change") return;
+
+  const release = (out: File[]) => {
+    releasing.add(input);
+    try {
+      input.files = fileList(out);
+      input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    } finally {
+      releasing.delete(input);
+    }
+  };
+  // Cancelled: leave the input empty, so the page never sees the files.
+  void vetFiles(files, release, () => {
+    input.value = "";
+  });
+}
+
+function onDrop(event: DragEvent) {
+  if (!settings?.enabled || ours.has(event)) return;
+  const files = [...(event.dataTransfer?.files ?? [])];
+  if (files.length === 0) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const { target, clientX, clientY, screenX, screenY } = event;
+  void vetFiles(files, (out) => {
+    const dt = new DataTransfer();
+    for (const f of out) dt.items.add(f);
+    const again = new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true, composed: true, clientX, clientY, screenX, screenY });
+    ours.add(again);
+    (target instanceof Node && target.isConnected ? target : document.body).dispatchEvent(again);
+  });
+}
+
+function onPasteFiles(event: ClipboardEvent) {
+  const data = event.clipboardData!;
+  const files = [...data.files];
+  const text = data.getData("text/plain");
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const target = event.target;
+  void vetFiles(files, (out) => {
+    const dt = new DataTransfer();
+    // Text that came with the files (e.g. a spreadsheet copy) is cleaned too;
+    // its HTML twin is dropped so the original can't ride along.
+    if (text) {
+      const { text: safe, replaced } = vault.pseudonymize(text);
+      if (replaced.length) void commit(replaced);
+      dt.setData("text/plain", safe);
+    }
+    for (const f of out) dt.items.add(f);
+    const again = new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true, composed: true });
+    ours.add(again);
+    (target instanceof Node && target.isConnected ? target : document.activeElement ?? document.body).dispatchEvent(again);
   });
 }
 

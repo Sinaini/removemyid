@@ -19,6 +19,20 @@
     <div id="composer" contenteditable="true"></div>
     <button type="submit" data-testid="send-button" aria-label="Send message">Send</button>
   </form>
+  <p>
+    <input type="file" id="picker" multiple />
+    <span id="dropzone" style="display:inline-block;padding:16px;border:2px dashed #94a3b8">Drop files here</span>
+  </p>
+  <script>
+    // What the "AI provider" got as attachments. The test asserts on this.
+    window.__files = [];
+    const record = async (files, via) => { for (const f of files) window.__files.push({ via, name: f.name, type: f.type, text: await f.text() }); };
+    document.getElementById("picker").addEventListener("change", (e) => record(e.target.files, "picker"));
+    const dz = document.getElementById("dropzone");
+    dz.addEventListener("dragover", (e) => e.preventDefault());
+    dz.addEventListener("drop", (e) => { e.preventDefault(); record(e.dataTransfer.files, "drop"); });
+    document.getElementById("composer").addEventListener("paste", (e) => { if (e.clipboardData.files.length) { e.preventDefault(); record(e.clipboardData.files, "paste"); } });
+  </script>
   <script>
     // What the "AI provider" received. The test asserts on this.
     window.__sent = [];
