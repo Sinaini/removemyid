@@ -40,8 +40,8 @@ const TOOLS: Tool[] = [
     name: "Home Assistant add-on",
     who: "For smart homes that use a cloud model for Assist",
     what: "Keeps family names, your address and who is home out of the prompts Home Assistant sends to the cloud. Assist still answers with the real names.",
-    href: `${REPO}/tree/master/homeassistant/removemyid_proxy`,
-    cta: "Add-on docs",
+    href: "/home-assistant",
+    cta: "Set up the add-on",
   },
   {
     icon: Terminal,
@@ -100,8 +100,7 @@ export default function AiPage() {
                 )}
                 <a
                   href={href}
-                  target="_blank"
-                  rel="noreferrer"
+                  {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
                   onClick={() => trackEvent("ai_tool_link_clicked", { tool: name })}
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-signal-400 hover:text-signal-300"
                 >

@@ -10,6 +10,7 @@ import { useRedactionFunnel } from "./hooks/useRedactionFunnel";
 
 const AiPage = lazy(() => import("./components/pages/AiPage"));
 const TeamsPage = lazy(() => import("./components/pages/TeamsPage"));
+const HomeAssistantPage = lazy(() => import("./components/pages/HomeAssistantPage"));
 const PrivacyPage = lazy(() => import("./components/pages/PrivacyPage"));
 const ProfessionPage = lazy(() => import("./components/pages/ProfessionPage"));
 
@@ -44,6 +45,7 @@ function App() {
           <Route path="/results" element={<ResultsRoute funnel={funnel} />} />
           <Route path="/ai" element={<AiPage />} />
           <Route path="/teams" element={<TeamsPage />} />
+          <Route path="/home-assistant" element={<HomeAssistantPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/for/:slug" element={<ProfessionPage />} />
         </Routes>

@@ -18,6 +18,7 @@ export default function Footer() {
         <nav className="flex flex-wrap justify-center gap-x-4 gap-y-1" aria-label="Guides">
           <Link to="/ai" className="hover:text-ink-50">AI tools</Link>
           <Link to="/teams" className="hover:text-ink-50">Teams</Link>
+          <Link to="/home-assistant" className="hover:text-ink-50">Home Assistant</Link>
           <Link to="/privacy" className="hover:text-ink-50">Privacy</Link>
           {PROFESSIONS.map((p) => (
             <Link key={p.slug} to={`/for/${p.slug}`} className="hover:text-ink-50">
