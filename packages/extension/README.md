@@ -42,5 +42,4 @@ chat page with a `chrome.*` stub that records what the "AI" received in
   still holds placeholders. Selecting text and pressing Ctrl+C copies the
   real values.
 - Text files you attach, drop or paste (.txt, .csv, .json, .md, code, logs, up to 2 MB, UTF-8) are cleaned before the site sees them. PDFs, Office files and images are not: the extension holds them and asks first (cancel, upload anyway, or redact on removemyid.com). Sites that open files through the File System Access API instead of a file input are not covered.
-  first.
 - Name detection is English-only. Add other names under **Always hide**.

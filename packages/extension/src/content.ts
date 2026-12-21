@@ -272,6 +272,34 @@ function fileList(files: File[]): FileList {
 /** Inputs we are re-firing events on, with the cleaned files already set. */
 const releasing = new WeakSet<HTMLInputElement>();
 
+/** Put files into a file input and fire the events a real pick fires. */
+function deliverToInput(input: HTMLInputElement, files: File[]) {
+  releasing.add(input);
+  try {
+    input.files = fileList(files);
+    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  } finally {
+    releasing.delete(input);
+  }
+}
+
+/**
+ * The chat's own attach input, nearest to `from`. Dropped and pasted files
+ * are handed over through it: a drop event we construct ourselves carries a
+ * DataTransfer whose items have no file-system entry, and sites that read
+ * drops with webkitGetAsEntry() (claude.ai does) silently ignore it.
+ */
+function attachInputNear(from: EventTarget | null): HTMLInputElement | null {
+  const usable = (i: HTMLInputElement) => !i.disabled;
+  let node = from instanceof Element ? from : document.activeElement;
+  for (let depth = 0; node && depth < 15; depth++, node = node.parentElement) {
+    const found = [...node.querySelectorAll<HTMLInputElement>('input[type="file"]')].find(usable);
+    if (found) return found;
+  }
+  return [...document.querySelectorAll<HTMLInputElement>('input[type="file"]')].find(usable) ?? null;
+}
+
 function onFileInput(event: Event) {
   const input = event.target;
   if (!(input instanceof HTMLInputElement) || input.type !== "file") return;
@@ -281,19 +309,8 @@ function onFileInput(event: Event) {
   // Browsers fire input then change for one pick. Hold both; handle once.
   event.stopImmediatePropagation();
   if (event.type !== "change") return;
-
-  const release = (out: File[]) => {
-    releasing.add(input);
-    try {
-      input.files = fileList(out);
-      input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    } finally {
-      releasing.delete(input);
-    }
-  };
   // Cancelled: leave the input empty, so the page never sees the files.
-  void vetFiles(files, release, () => {
+  void vetFiles(files, (out) => deliverToInput(input, out), () => {
     input.value = "";
   });
 }
@@ -304,11 +321,21 @@ function onDrop(event: DragEvent) {
   if (files.length === 0) return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  const { target, clientX, clientY, screenX, screenY } = event;
+  const { target, clientX, clientY } = event;
+  // The page saw the drag start; tell it the drag is over, or its
+  // "drop files here" overlay stays up.
+  for (const t of [target, document]) {
+    if (!(t instanceof Node)) continue;
+    const leave = new DragEvent("dragleave", { bubbles: true, cancelable: true, composed: true, clientX: 0, clientY: 0 });
+    ours.add(leave);
+    t.dispatchEvent(leave);
+  }
+  const input = attachInputNear(target);
   void vetFiles(files, (out) => {
+    if (input?.isConnected) return deliverToInput(input, out);
     const dt = new DataTransfer();
     for (const f of out) dt.items.add(f);
-    const again = new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true, composed: true, clientX, clientY, screenX, screenY });
+    const again = new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true, composed: true, clientX, clientY });
     ours.add(again);
     (target instanceof Node && target.isConnected ? target : document.body).dispatchEvent(again);
   });
@@ -321,15 +348,18 @@ function onPasteFiles(event: ClipboardEvent) {
   event.preventDefault();
   event.stopImmediatePropagation();
   const target = event.target;
+  const el = editableFrom(target);
+  const input = attachInputNear(target);
   void vetFiles(files, (out) => {
-    const dt = new DataTransfer();
-    // Text that came with the files (e.g. a spreadsheet copy) is cleaned too;
-    // its HTML twin is dropped so the original can't ride along.
-    if (text) {
+    // Text that came with the files (e.g. a spreadsheet copy) is cleaned
+    // too; the HTML version is dropped so the original can't ride along.
+    if (text && el) {
       const { text: safe, replaced } = vault.pseudonymize(text);
       if (replaced.length) void commit(replaced);
-      dt.setData("text/plain", safe);
+      insertText(el, safe);
     }
+    if (input?.isConnected) return deliverToInput(input, out);
+    const dt = new DataTransfer();
     for (const f of out) dt.items.add(f);
     const again = new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true, composed: true });
     ours.add(again);
