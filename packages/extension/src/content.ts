@@ -58,6 +58,7 @@ async function init() {
   window.addEventListener("change", onFileInput, true);
   window.addEventListener("input", onFileInput, true);
   window.addEventListener("drop", onDrop, true);
+  for (const type of ["dragenter", "dragover", "dragleave"] as const) window.addEventListener(type, onFileDrag, true);
   document.addEventListener("keydown", onKeyDown, true);
   document.addEventListener("click", onClick, true);
 }
@@ -320,6 +321,22 @@ function onFileInput(event: Event) {
   });
 }
 
+/**
+ * While files are dragged over the page, the page doesn't see the drag.
+ * Otherwise it opens its "drop files here" overlay, and since the drop
+ * itself goes to us, nothing tells it to close (claude.ai's stays up).
+ * Accepting dragover here is what lets the drop happen at all.
+ */
+function onFileDrag(event: DragEvent) {
+  if (!settings?.enabled || ours.has(event)) return;
+  if (!event.dataTransfer?.types.includes("Files")) return;
+  event.stopImmediatePropagation();
+  if (event.type !== "dragleave") {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  }
+}
+
 function onDrop(event: DragEvent) {
   if (!settings?.enabled || ours.has(event)) return;
   const files = [...(event.dataTransfer?.files ?? [])];
@@ -327,14 +344,6 @@ function onDrop(event: DragEvent) {
   event.preventDefault();
   event.stopImmediatePropagation();
   const { target, clientX, clientY } = event;
-  // The page saw the drag start; tell it the drag is over, or its
-  // "drop files here" overlay stays up.
-  for (const t of [target, document]) {
-    if (!(t instanceof Node)) continue;
-    const leave = new DragEvent("dragleave", { bubbles: true, cancelable: true, composed: true, clientX: 0, clientY: 0 });
-    ours.add(leave);
-    t.dispatchEvent(leave);
-  }
   const input = attachInputNear(target, files);
   void vetFiles(files, (out) => {
     if (input?.isConnected) return deliverToInput(input, out);
