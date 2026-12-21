@@ -65,3 +65,15 @@ describe("cleanFiles", () => {
     expect(r.files).toEqual([latin1, big]);
   });
 });
+
+describe("accepts", () => {
+  const csv = { name: "customers.csv", type: "text/csv" };
+  it("matches the accept attribute the way the browser does", async () => {
+    const { accepts } = await import("./files");
+    expect(accepts({ accept: "" }, csv)).toBe(true);
+    expect(accepts({ accept: "image/*" }, csv)).toBe(false);
+    expect(accepts({ accept: "image/*,video/*" }, { name: "a.png", type: "image/png" })).toBe(true);
+    expect(accepts({ accept: ".pdf, .CSV" }, csv)).toBe(true);
+    expect(accepts({ accept: "text/csv" }, csv)).toBe(true);
+  });
+});

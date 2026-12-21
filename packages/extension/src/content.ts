@@ -3,7 +3,7 @@ import { createVault, defaultRedactionOptions, isCategory, type Vault, type Vaul
 import { addStats, loadSettings, loadVault, saveVault, vaultKey, type Settings } from "./settings";
 import { createRestorer } from "./restoreDom";
 import { showToast, showSendGuard, showNotice, showFilesCleaned, showFileGuard } from "./ui";
-import { cleanFiles, describeUnchecked } from "./files";
+import { accepts, cleanFiles, describeUnchecked } from "./files";
 
 /**
  * Runs on AI chat sites.
@@ -290,14 +290,19 @@ function deliverToInput(input: HTMLInputElement, files: File[]) {
  * DataTransfer whose items have no file-system entry, and sites that read
  * drops with webkitGetAsEntry() (claude.ai does) silently ignore it.
  */
-function attachInputNear(from: EventTarget | null): HTMLInputElement | null {
-  const usable = (i: HTMLInputElement) => !i.disabled;
+function attachInputNear(from: EventTarget | null, files: File[]): HTMLInputElement | null {
+  // ChatGPT has four inputs; the first takes images only. Pick one whose
+  // `accept` and `multiple` admit these files, preferring one that takes anything.
+  const pick = (inputs: HTMLInputElement[]) => {
+    const fits = inputs.filter((i) => !i.disabled && (i.multiple || files.length === 1) && files.every((f) => accepts(i, f)));
+    return fits.find((i) => !i.accept.trim()) ?? fits[0] ?? null;
+  };
   let node = from instanceof Element ? from : document.activeElement;
   for (let depth = 0; node && depth < 15; depth++, node = node.parentElement) {
-    const found = [...node.querySelectorAll<HTMLInputElement>('input[type="file"]')].find(usable);
+    const found = pick([...node.querySelectorAll<HTMLInputElement>('input[type="file"]')]);
     if (found) return found;
   }
-  return [...document.querySelectorAll<HTMLInputElement>('input[type="file"]')].find(usable) ?? null;
+  return pick([...document.querySelectorAll<HTMLInputElement>('input[type="file"]')]);
 }
 
 function onFileInput(event: Event) {
@@ -330,7 +335,7 @@ function onDrop(event: DragEvent) {
     ours.add(leave);
     t.dispatchEvent(leave);
   }
-  const input = attachInputNear(target);
+  const input = attachInputNear(target, files);
   void vetFiles(files, (out) => {
     if (input?.isConnected) return deliverToInput(input, out);
     const dt = new DataTransfer();
@@ -349,7 +354,7 @@ function onPasteFiles(event: ClipboardEvent) {
   event.stopImmediatePropagation();
   const target = event.target;
   const el = editableFrom(target);
-  const input = attachInputNear(target);
+  const input = attachInputNear(target, files);
   void vetFiles(files, (out) => {
     // Text that came with the files (e.g. a spreadsheet copy) is cleaned
     // too; the HTML version is dropped so the original can't ride along.
