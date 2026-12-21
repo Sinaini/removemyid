@@ -67,6 +67,14 @@ export interface StreamRestorer {
 
 export interface Vault {
   pseudonymize(text: string): PseudonymizeResult;
+  /**
+   * Never issue a token that already appears in `text` but isn't ours. When
+   * a vault starts empty mid-conversation (the browser restarted, or the
+   * extension reloaded), `[EMAIL_1]` may already be in the chat meaning
+   * someone else; issuing it again would make the model, and the restored
+   * page, conflate two people. Call with the visible conversation first.
+   */
+  reserve(text: string): void;
   restore(text: string): string;
   createStreamRestorer(): StreamRestorer;
   entries(): VaultEntry[];
@@ -172,6 +180,14 @@ export function createVault(config: VaultConfig = {}, seed?: VaultSnapshot): Vau
       }
       out += text.slice(cursor);
       return { text: out, replaced };
+    },
+
+    reserve(text) {
+      for (const m of text.matchAll(/\[([A-Z]+)_(\d+)\]/g)) {
+        const [, prefix, n] = m;
+        if (!prefixes.has(prefix) || byBody.has(`${prefix}_${n}`)) continue;
+        counters.set(prefix, Math.max(counters.get(prefix) ?? 0, Number(n)));
+      }
     },
 
     restore,

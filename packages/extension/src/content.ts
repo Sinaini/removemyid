@@ -85,6 +85,9 @@ function insertText(el: HTMLElement, text: string) {
   ours.add(paste);
   el.dispatchEvent(paste);
   if (paste.defaultPrevented) return;
+  // execCommand acts on wherever the selection is, not on `el`; if `el` isn't
+  // live and focused, that could be some other part of the page.
+  if (!el.isConnected) return;
 
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
     const start = el.selectionStart ?? el.value.length;
@@ -140,17 +143,48 @@ async function replaceAll(el: HTMLElement, text: string): Promise<boolean> {
       await nextFrame();
     }
     insertText(el, text);
-    await nextFrame();
-    await nextFrame();
-    if (squash(composerText(el)) === squash(text)) return true;
+    // ChatGPT applies pastes asynchronously; checking two frames later read
+    // the box before the new text landed, so a successful replace was
+    // treated as failed and retried. Poll for up to a second instead.
+    const deadline = performance.now() + 1000;
+    while (performance.now() < deadline) {
+      await nextFrame();
+      if (squash(composerText(el)) === squash(text)) return true;
+    }
   }
   return false;
+}
+
+/**
+ * The connected editor holding `text`. Returns `el` if it is still attached;
+ * otherwise the visible composer whose content matches, so we never write
+ * into a detached node (whose fallback insert lands at the live cursor).
+ */
+function liveComposer(el: HTMLElement, text: string): HTMLElement | null {
+  if (el.isConnected) return el;
+  const want = squash(text);
+  const candidates = [...document.querySelectorAll<HTMLElement>(COMPOSER)].filter((c) => c.offsetParent !== null);
+  return (
+    candidates.find((c) => squash(composerText(c)) === want) ??
+    candidates.find((c) => c === document.activeElement || c.contains(document.activeElement)) ??
+    null
+  );
 }
 
 /** True if the editor still contains something the detectors would hide. */
 function stillHasPII(el: HTMLElement): boolean {
   const probe = createVault(vaultConfig(), vault.snapshot());
   return probe.pseudonymize(composerText(el)).replaced.length > 0;
+}
+
+/**
+ * Placeholders already in the conversation that this vault didn't issue
+ * (from before a browser restart or extension reload). Reserve their numbers
+ * so a new value never reuses one. Found on chatgpt.com: after a reload,
+ * Bob's address became [EMAIL_1], which already meant Dana's.
+ */
+function reservePageTokens(v: Vault) {
+  v.reserve(document.body.innerText);
 }
 
 function countBy(replaced: { category: string }[]) {
@@ -174,6 +208,7 @@ function onPaste(event: ClipboardEvent) {
   // Files (images, PDFs) pass through untouched; we only rewrite text.
   if (event.clipboardData && event.clipboardData.files.length > 0) return;
 
+  reservePageTokens(vault);
   const { text: safe, replaced } = vault.pseudonymize(text);
   if (replaced.length === 0) return;
 
@@ -215,20 +250,29 @@ function composerFor(button: Element): HTMLElement | null {
  * runs on a copy of the vault, so a send the user waves through doesn't burn
  * placeholder numbers.
  */
-function guardSend(el: HTMLElement, resend: () => void): boolean {
+function guardSend(el: HTMLElement, resend: (live?: HTMLElement) => void): boolean {
   if (!settings?.enabled || !settings.scanOnSend || bypassGuard) return false;
   const text = composerText(el);
   if (!text.trim()) return false;
 
   const probe = createVault(vaultConfig(), vault.snapshot());
+  reservePageTokens(probe);
   const { replaced } = probe.pseudonymize(text);
   if (replaced.length === 0) return false;
 
   showSendGuard(replaced, {
     onReplace: async () => {
+      // ChatGPT swaps its editor element once you start typing, so the one we
+      // saw at keydown may be detached by now. Act on the live one.
+      const live = liveComposer(el, text);
+      if (!live) {
+        showNotice("Couldn't find the message box, so nothing was sent. Please try again.");
+        return;
+      }
+      reservePageTokens(vault);
       const { text: safe, replaced: done } = vault.pseudonymize(text);
-      const ok = await replaceAll(el, safe);
-      if (!ok || stillHasPII(el)) {
+      const ok = await replaceAll(live, safe);
+      if (!ok || stillHasPII(live)) {
         // Never send on a failed replace: the original could still be in there.
         showNotice("Couldn't replace the text in this editor, so nothing was sent. Please clear the box and paste your message instead.");
         return;
@@ -236,7 +280,7 @@ function guardSend(el: HTMLElement, resend: () => void): boolean {
       void commit(done);
       bypassGuard = true;
       try {
-        resend();
+        resend(live);
       } finally {
         bypassGuard = false;
       }
@@ -257,10 +301,11 @@ function onKeyDown(event: KeyboardEvent) {
   if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
   const el = editableFrom(event.target);
   if (!el || el instanceof HTMLInputElement) return;
-  const held = guardSend(el, () => {
-    const button = findSendButton(el);
+  const held = guardSend(el, (live) => {
+    const current = live ?? (el.isConnected ? el : liveComposer(el, composerText(el)) ?? el);
+    const button = findSendButton(current);
     if (button) button.click();
-    else el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, cancelable: true }));
+    else current.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, cancelable: true }));
   });
   if (held) {
     event.preventDefault();

@@ -77,3 +77,26 @@ describe("createVault", () => {
     expect(out).toBe(text);
   });
 });
+
+describe("vault.reserve", () => {
+  it("skips token numbers already on the page so two values never share one", () => {
+    const vault = createVault();
+    vault.reserve("Earlier: write to [EMAIL_1] and [EMAIL_3], call [PHONE_2]");
+    expect(vault.pseudonymize("bob@example.org").text).toBe("[EMAIL_4]");
+    expect(vault.pseudonymize("+1 415 555 2671").text).toBe("[PHONE_3]");
+  });
+
+  it("does not restore reserved tokens it never issued", () => {
+    const vault = createVault();
+    vault.reserve("[EMAIL_1]");
+    vault.pseudonymize("bob@example.org");
+    expect(vault.restore("[EMAIL_1] vs [EMAIL_2]")).toBe("[EMAIL_1] vs bob@example.org");
+  });
+
+  it("ignores its own tokens and unknown prefixes", () => {
+    const vault = createVault();
+    vault.pseudonymize("a@example.com");
+    vault.reserve("[EMAIL_1] [FOO_9]");
+    expect(vault.pseudonymize("b@example.com").text).toBe("[EMAIL_2]");
+  });
+});
