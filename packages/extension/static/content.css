@@ -1,0 +1,5 @@
+/* Real values shown in place of placeholders (CSS Custom Highlight API). */
+::highlight(removemyid-restored) {
+  background-color: rgba(34, 197, 94, 0.2);
+  text-decoration: underline dotted rgba(22, 163, 74, 0.8);
+}

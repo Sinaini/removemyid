@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>RemoveMyID</title>
+    <style>
+      :root { color-scheme: light dark; --fg: #0f172a; --muted: #64748b; --line: #e2e8f0; --bg: #fff; --accent: #16a34a; }
+      @media (prefers-color-scheme: dark) { :root { --fg: #e2e8f0; --muted: #94a3b8; --line: #334155; --bg: #0f172a; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; width: 340px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+      header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+      header img { width: 24px; height: 24px; }
+      header h1 { font-size: 14px; margin: 0; flex: 1; }
+      section { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+      .stat { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+      .muted { color: var(--muted); }
+      label.toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; }
+      textarea { width: 100%; min-height: 56px; resize: vertical; font: 12px ui-monospace, Menlo, monospace; padding: 6px 8px;
+        border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); }
+      .field { margin-top: 10px; }
+      .field span { display: block; font-weight: 600; margin-bottom: 2px; }
+      .row { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+      button { font: inherit; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+      a { color: inherit; }
+      footer { padding: 12px 16px; }
+      .teams { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+      .teams strong { display: block; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon32.png" alt="" />
+      <h1>RemoveMyID</h1>
+      <label class="toggle"><input type="checkbox" id="enabled" /> On</label>
+    </header>
+
+    <section>
+      <div class="stat" id="hidden">0</div>
+      <div class="muted" id="hidden-detail">personal details kept from AI chats on this device</div>
+    </section>
+
+    <section>
+      <label class="toggle">Check typed messages before sending <input type="checkbox" id="scanOnSend" /></label>
+      <label class="toggle">Show real values in answers <input type="checkbox" id="restoreResponses" /></label>
+      <label class="toggle">Hide dates too <input type="checkbox" id="hideDates" /></label>
+
+      <label class="field">
+        <span>Always hide</span>
+        <textarea id="alwaysRedact" placeholder="One per line: client names, project codenames, your address"></textarea>
+      </label>
+      <label class="field">
+        <span>Never hide</span>
+        <textarea id="neverRedact" placeholder="One per line: your company name, product names"></textarea>
+      </label>
+    </section>
+
+    <section class="row">
+      <span class="muted" id="mappings">No placeholders this session</span>
+      <button id="forget" type="button">Forget</button>
+    </section>
+
+    <footer>
+      <a class="teams" href="https://www.removemyid.com/teams" target="_blank" rel="noopener">
+        <strong>Using AI at work?</strong>
+        <span class="muted">Shared redaction rules and audit logs for your team. Join the waitlist →</span>
+      </a>
+    </footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
