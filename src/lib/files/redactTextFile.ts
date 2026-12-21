@@ -1,5 +1,5 @@
 import type { RedactionResult, RedactionSummary } from "../../types";
-import { matchId, REDACTED } from "../redaction/redact";
+import { matchId, REDACTED } from "@removemyid/core";
 import { decodeTextFile, encodeText, type TextEncodingId } from "./decodeText";
 import { parseCsv, csvTextView, serializeCsv, type CsvDoc } from "./csv";
 import {

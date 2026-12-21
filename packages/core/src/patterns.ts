@@ -1,4 +1,4 @@
-import type { PIICategory, PIIMatch } from "../../types";
+import type { PIICategory, PIIMatch } from "./types";
 import { execAll } from "./scan";
 
 interface MatchWithIndices extends RegExpMatchArray {

@@ -1,4 +1,4 @@
-import type { PIICategory, RedactionOptions } from "../../types";
+import type { PIICategory, RedactionOptions } from "./types";
 import { ALL_CATEGORIES, CATEGORY_DEFS } from "./registry";
 
 // Re-exported so the many existing importers of ALL_CATEGORIES from this

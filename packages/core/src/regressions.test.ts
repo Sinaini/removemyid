@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { redactText, findAllMatches, REDACTED } from "./redact";
 import { defaultRedactionOptions } from "./options";
 import { ALL_CATEGORIES } from "./registry";
-import type { PIICategory, RedactionOptions } from "../../types";
+import type { PIICategory, RedactionOptions } from "./types";
 
 // One named test per bug confirmed during the audit. Each was reproduced
 // against the code as it shipped, so a failure here means a real regression

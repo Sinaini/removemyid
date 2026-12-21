@@ -8,7 +8,7 @@ import {
   findAllMatches,
   summarize,
   excludeMatches,
-} from "../redaction/redact";
+} from "@removemyid/core";
 import type {
   RedactionOptions,
   RedactionSummary,

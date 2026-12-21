@@ -1,4 +1,4 @@
-import type { ManualSpan, PIIMatch } from "../../types";
+import type { ManualSpan, PIIMatch } from "./types";
 import { buildLiteralRegex } from "./literal";
 
 export interface ResolvedManual {

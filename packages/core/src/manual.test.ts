@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { resolveManualSpans } from "./manual";
 import { redactText, REDACTED } from "./redact";
 import { defaultRedactionOptions } from "./options";
-import type { ManualSpan, PIICategory, RedactionOptions } from "../../types";
+import type { ManualSpan, PIICategory, RedactionOptions } from "./types";
 
 let counter = 0;
 function span(partial: Partial<ManualSpan> & { text: string }): ManualSpan {

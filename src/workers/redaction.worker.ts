@@ -1,4 +1,4 @@
-import { redactText } from "../lib/redaction/redact";
+import { redactText } from "@removemyid/core";
 import type { RedactionRequest, RedactionResponse } from "../types";
 
 self.onmessage = (event: MessageEvent<RedactionRequest>) => {

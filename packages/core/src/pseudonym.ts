@@ -1,4 +1,4 @@
-import type { PIICategory, PIIMatch, ReplacementMode } from "../../types";
+import type { PIICategory, PIIMatch, ReplacementMode } from "./types";
 import { CATEGORY_DEFS } from "./registry";
 
 export const REDACTED = "[REDACTED]";

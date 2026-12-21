@@ -3,6 +3,8 @@ FROM node:24-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
+# npm workspaces: every workspace's manifest must exist before `npm ci`.
+COPY packages/ packages/
 RUN npm ci
 
 # VITE_* values are inlined into the bundle at build time, so they must be

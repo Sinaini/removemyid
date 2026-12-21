@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createPseudonymBook, replacementFor, REDACTED } from "./pseudonym";
 import { redactText, createRedactionContext, matchId, findAllMatches } from "./redact";
 import { defaultRedactionOptions } from "./options";
-import type { PIICategory, RedactionOptions } from "../../types";
+import type { PIICategory, RedactionOptions } from "./types";
 
 const match = (category: PIICategory, text: string) => ({
   category,

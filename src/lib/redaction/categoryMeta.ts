@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { PIICategory } from "../../types";
-import { ALL_CATEGORIES, CATEGORY_DEFS } from "./registry";
+import { ALL_CATEGORIES, CATEGORY_DEFS } from "@removemyid/core";
 
 // Icons live here rather than in the registry on purpose: the registry is
 // imported by the Web Worker (see tsconfig.worker.json), and putting a

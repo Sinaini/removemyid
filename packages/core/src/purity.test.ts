@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 // The detection pipeline runs in two places: a Web Worker (for text files) and
 // the main thread (for PDF/image, where it needs canvas access for the boxes).
-// So everything under src/lib/redaction and src/lib/pipeline must be DOM-free —
+// So everything under this package must be DOM-free —
 // a stray `document` reference works fine in dev on the main thread and then
 // throws only inside the worker, which is the hardest place to notice it.
 //
@@ -15,14 +15,14 @@ const WORKER_SAFE_MODULES = [
   "./nlp",
   "./options",
   "./redact",
-  "../pipeline/offsetMap",
-  "../pipeline/abort",
+  "./vault",
+  "./index",
 ];
 
 describe("worker-safe modules are DOM-free", () => {
   it("has no DOM globals in this environment (guards the test itself)", () => {
-    expect(typeof document).toBe("undefined");
-    expect(typeof window).toBe("undefined");
+    expect("document" in globalThis).toBe(false);
+    expect("window" in globalThis).toBe(false);
   });
 
   for (const path of WORKER_SAFE_MODULES) {

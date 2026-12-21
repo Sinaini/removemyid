@@ -1,5 +1,5 @@
 import nlp from "compromise";
-import type { PIICategory, PIIMatch } from "../../types";
+import type { PIICategory, PIIMatch } from "./types";
 
 interface CompromiseTerm {
   offset: { start: number; length: number };

@@ -9,7 +9,7 @@ import {
   findAges,
   maxDigitRun,
 } from "./patterns";
-import type { PIIMatch } from "../../types";
+import type { PIIMatch } from "./types";
 
 const texts = (matches: PIIMatch[]) => matches.map((m) => m.text);
 

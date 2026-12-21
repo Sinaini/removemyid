@@ -1,4 +1,4 @@
-import type { PIICategory, PIIMatch } from "../../types";
+import type { PIICategory, PIIMatch } from "./types";
 import { CATEGORY_DEFS } from "./registry";
 
 // Overlap resolution: turn a pile of possibly-overlapping detector hits into a

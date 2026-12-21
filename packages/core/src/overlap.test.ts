@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { PIICategory, PIIMatch } from "../../types";
+import type { PIICategory, PIIMatch } from "./types";
 import { resolveOverlaps } from "./overlap";
 import { ALL_CATEGORIES } from "./registry";
 

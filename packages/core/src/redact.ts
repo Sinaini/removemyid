@@ -6,7 +6,7 @@ import type {
   RedactionSummary,
   ReplacementMode,
   ManualSpan,
-} from "../../types";
+} from "./types";
 import { resolveManualSpans } from "./manual";
 import { ALL_CATEGORIES, CATEGORY_DEFS } from "./registry";
 import { defaultRedactionOptions } from "./options";
