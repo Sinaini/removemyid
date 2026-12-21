@@ -1,3 +1,4 @@
 dist
 *.zip
 .last-zip
+store/.render/

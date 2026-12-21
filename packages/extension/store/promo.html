@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RemoveMyID promo tile</title>
+<style>
+  @font-face { font-family: "Inter"; src: url(fonts/inter.woff2) format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Space Grotesk"; src: url(fonts/grotesk.woff2) format("woff2"); font-weight: 300 700; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; overflow: hidden; }
+  body { font-family: "Inter", system-ui, sans-serif; color: #f4f6fb; display: flex;
+    background: radial-gradient(60% 90% at 100% 100%, rgba(20,184,134,.28), transparent 70%), #0b0f1a; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 600 1em "Space Grotesk"; }
+  .brand img { width: 1.9em; height: 1.9em; }
+  h1 { font: 600 2.15em/1.05 "Space Grotesk"; letter-spacing: -.02em; margin: 0; }
+  h1 em { font-style: normal; color: #7fe8c4; }
+  .swap { display: grid; gap: .5em; font: 500 .82em ui-monospace, Consolas, monospace; }
+  .swap div { display: flex; align-items: center; gap: .6em; }
+  .real { color: #a3adc9; text-decoration: line-through; text-decoration-color: rgba(163,173,201,.6); }
+  .arrow { color: #4a5578; }
+  .tok { color: #d5faed; background: rgba(20,184,134,.16); border: 1px solid rgba(20,184,134,.45); border-radius: 6px; padding: .12em .45em; }
+
+  /* 440 x 280 */
+  body.small { width: 440px; height: 280px; padding: 26px 28px; flex-direction: column; justify-content: space-between; font-size: 16px; }
+  body.small h1 { font-size: 30px; }
+  body.small .swap { font-size: 13px; }
+
+  /* 1400 x 560 */
+  body.marquee { width: 1400px; height: 560px; padding: 72px 96px; align-items: center; justify-content: space-between; font-size: 24px; }
+  body.marquee .left { display: flex; flex-direction: column; gap: 34px; }
+  body.marquee h1 { font-size: 66px; max-width: 700px; }
+  body.marquee p { margin: 0; color: #a3adc9; font-size: 24px; max-width: 620px; line-height: 1.45; }
+  body.marquee .swap { font-size: 22px; gap: 18px; padding: 34px 38px; border-radius: 20px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
+</style>
+</head>
+<body>
+<script>
+const marquee = location.search.includes("marquee");
+document.body.className = marquee ? "marquee" : "small";
+const swap = `<div class="swap">
+  <div><span class="real">Dana Levi</span><span class="arrow">→</span><span class="tok">[PERSON_1]</span></div>
+  <div><span class="real">dana.levi@example.com</span><span class="arrow">→</span><span class="tok">[EMAIL_1]</span></div>
+  ${marquee ? '<div><span class="real">+1 415 555 2671</span><span class="arrow">→</span><span class="tok">[PHONE_1]</span></div>' : ""}
+</div>`;
+document.body.innerHTML = marquee
+  ? `<div class="left"><div class="brand"><img src="icons/icon128.png" alt="">RemoveMyID</div>
+       <h1>Use AI without leaking <em>personal data.</em></h1>
+       <p>Personal details are hidden before ChatGPT, Claude or Gemini see them, and shown back to you in the reply.</p></div>${swap}`
+  : `<div class="brand"><img src="icons/icon128.png" alt="">RemoveMyID</div>
+     <h1>Private <em>AI chats.</em></h1>${swap}`;
+</script>
+</body>
+</html>

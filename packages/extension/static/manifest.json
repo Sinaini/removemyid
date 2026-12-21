@@ -3,7 +3,7 @@
   "name": "RemoveMyID: Private AI",
   "short_name": "RemoveMyID",
   "version": "0.1.0",
-  "description": "Use ChatGPT, Claude and Gemini without leaking personal data. Names, emails and IDs are swapped for placeholders before sending and restored in the answer.",
+  "description": "Use ChatGPT, Claude and Gemini without leaking personal data. Names, emails and IDs are hidden before sending, restored in replies.",
   "homepage_url": "https://www.removemyid.com/ai",
   "icons": {
     "16": "icons/icon16.png",
@@ -22,7 +22,9 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "content_scripts": [
     {
       "matches": [
@@ -37,8 +39,12 @@
         "https://www.copilot.com/*",
         "https://chat.deepseek.com/*"
       ],
-      "js": ["content.js"],
-      "css": ["content.css"],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
       "run_at": "document_idle"
     }
   ]

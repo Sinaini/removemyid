@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RemoveMyID store scene</title>
+<link rel="stylesheet" href="content.css" />
+<style>
+  @font-face { font-family: "Inter"; src: url(fonts/inter.woff2) format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Space Grotesk"; src: url(fonts/grotesk.woff2) format("woff2"); font-weight: 300 700; }
+  :root { --ink-950:#05070d; --ink-900:#0b0f1a; --ink-800:#121729; --ink-700:#1b2138; --ink-400:#7580a3; --ink-300:#a3adc9; --ink-100:#e7eaf5; --ink-50:#f4f6fb; --signal:#14b886; --signal-300:#7fe8c4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
+  body { font-family: "Inter", system-ui, sans-serif; color: var(--ink-50);
+    background: radial-gradient(900px 500px at 85% 110%, rgba(20,184,134,.22), transparent 60%), radial-gradient(700px 420px at 0% 0%, rgba(42,50,82,.55), transparent 70%), var(--ink-900); }
+
+  .caption { position: absolute; left: 64px; top: 52px; right: 64px; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 600 17px "Space Grotesk"; color: var(--ink-100); margin-bottom: 14px; }
+  .brand img { width: 30px; height: 30px; }
+  h1 { font: 600 44px/1.08 "Space Grotesk"; letter-spacing: -.02em; margin: 0; max-width: 760px; }
+  h1 em { font-style: normal; color: var(--signal-300); }
+  .sub { font-size: 18px; line-height: 1.5; color: var(--ink-300); margin: 0 0 6px; max-width: 360px; }
+
+  /* A generic chat app, not modelled on any real one. */
+  .app { position: absolute; left: 64px; right: 64px; top: 236px; height: 640px; background: #fff; color: #0f172a; border-radius: 16px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06); overflow: hidden; display: flex; flex-direction: column; }
+  .bar { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid #eef0f5; background: #fafbfd; }
+  .bar i { width: 11px; height: 11px; border-radius: 50%; background: #e2e5ee; }
+  .bar span { margin-left: 14px; font-size: 13px; color: #64748b; }
+  #thread { flex: 1; overflow: hidden; padding: 22px 120px 0; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.6; }
+  .msg { max-width: 640px; white-space: pre-wrap; }
+  .user { align-self: flex-end; background: #f1f3f8; padding: 10px 16px; border-radius: 16px; }
+  .assistant { align-self: flex-start; }
+  .hello { margin: 70px auto 0; font: 600 26px "Space Grotesk"; color: #334155; }
+  form { margin: 0 120px 96px; border: 1px solid #dfe3ec; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 10px rgba(15,23,42,.05); }
+  #chips { display: flex; gap: 10px; }
+  #chips:empty { display: none; }
+  .chip { border: 1px solid #e2e6ef; border-radius: 12px; padding: 8px 12px; display: flex; gap: 12px; align-items: flex-start; font-size: 13px; background: #fbfcfe; }
+  .chip b { display: block; } .chip small { color: #64748b; }
+  .chip pre { margin: 0; font: 11.5px/1.5 ui-monospace, Consolas, monospace; color: #334155; }
+  .row { display: flex; align-items: flex-end; gap: 10px; }
+  #composer { flex: 1; min-height: 26px; font-size: 15px; line-height: 1.6; outline: none; white-space: pre-wrap; }
+  #composer:empty::before { content: "Message the assistant"; color: #64748b; }
+  #send { width: 34px; height: 34px; border-radius: 50%; border: 0; background: #0f172a; color: #fff; font-size: 16px; }
+  #picker { display: none; }
+
+  /* Scene 5: the popup on its own. */
+  .popup-wrap { position: absolute; right: 120px; top: 150px; width: 362px; border-radius: 14px; overflow: hidden; background: #fff;
+    box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08); }
+  .popup-wrap iframe { display: block; width: 362px; height: 600px; border: 0; }
+  .points { position: absolute; left: 64px; top: 300px; margin: 0; padding: 0; list-style: none; display: grid; gap: 22px; max-width: 560px; }
+  .points li { display: flex; gap: 14px; font-size: 19px; line-height: 1.45; color: var(--ink-100); }
+  .points li::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 9px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 5px rgba(20,184,134,.18); }
+  .points small { display: block; color: var(--ink-300); font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="caption">
+  <div>
+    <div class="brand"><img src="icons/icon128.png" alt="" />RemoveMyID</div>
+    <h1 id="headline"></h1>
+  </div>
+  <p class="sub" id="sub"></p>
+</div>
+
+<div class="app" id="app">
+  <div class="bar"><i></i><i></i><i></i><span>Any AI chat: ChatGPT, Claude, Gemini and more</span></div>
+  <div id="thread"></div>
+  <form id="form" onsubmit="return false">
+    <div id="chips"></div>
+    <div class="row">
+      <div id="composer" contenteditable="true"></div>
+      <input type="file" id="picker" multiple />
+      <button id="send" type="submit" data-testid="send-button" aria-label="Send message">↑</button>
+    </div>
+  </form>
+</div>
+
+<script src="chrome-stub.js"></script>
+<script src="content.js"></script>
+<script>
+const S = Number(new URLSearchParams(location.search).get("s") || 1);
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const thread = $("thread"), composer = $("composer");
+const say = (cls, text) => { const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text; thread.append(d); return d; };
+const paste = (text) => { composer.focus(); const dt = new DataTransfer(); dt.setData("text/plain", text); composer.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); };
+const closeCard = () => document.querySelector("[data-removemyid-ui]")?.remove();
+
+// The page shows attachments the way a chat app would: name, size, first lines.
+$("picker").addEventListener("change", async (e) => {
+  for (const f of e.target.files) {
+    const text = await f.text();
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.innerHTML = `<div><b></b><small></small></div><pre></pre>`;
+    chip.querySelector("b").textContent = f.name;
+    chip.querySelector("small").textContent = "Uploaded with placeholders. Real values shown only to you.";
+    chip.querySelector("pre").textContent = text.split("\n").slice(0, 4).join("\n");
+    $("chips").append(chip);
+  }
+});
+
+const scenes = {
+  1: {
+    h: "Paste anything. <em>Personal details stay with you.</em>",
+    sub: "Names, emails, phone numbers and card numbers become placeholders before the AI sees them.",
+    async run() {
+      say("hello", "");
+      thread.lastChild.className = "hello"; thread.lastChild.textContent = "What can I help with?";
+      paste("Please draft a polite reminder to Dana Levi (dana.levi@example.com, +1 415 555 2671) about invoice 4471. Her card on file is 4111 1111 1111 1111.");
+    },
+  },
+  2: {
+    h: "Answers come back with <em>the real names.</em>",
+    sub: "The AI only ever saw placeholders. Real values are filled back in on your screen, highlighted.",
+    async run() {
+      paste("Please draft a polite reminder about invoice 4471 to Dana Levi. Her email is dana.levi@example.com and her phone is +1 415 555 2671.");
+      await wait(300);
+      closeCard();
+      const sent = composer.innerText.trim();
+      composer.textContent = "";
+      say("user", sent);
+      // Headless Chrome can skip painting a highlight range added in the
+      // same frame as others; re-register them once (real Chrome is fine).
+      setTimeout(() => { const h = CSS.highlights.get("removemyid-restored"); if (h) CSS.highlights.set("removemyid-restored", new Highlight(...h)); }, 600);
+      say("assistant", "Here's a short, friendly reminder:\n\nHi [PERSON_1],\n\nJust a quick note that invoice 4471 is now due. If you've already paid, please ignore this. Otherwise, you can reply here or call us and we'll sort it out.\n\nBest regards\n\nWant me to address it to [EMAIL_1] and add a follow-up call to [PHONE_1] on Friday?");
+    },
+  },
+  3: {
+    h: "Typed it yourself? <em>It checks before you send.</em>",
+    sub: "Hide the details and send, send as is, or go back and edit. You always decide.",
+    async run() {
+      say("user", "Summarise the attached contract in five bullet points.");
+      say("assistant", "Here are the key points:\n• 12-month term, renewing automatically\n• 30 days' notice to cancel\n• Payment due within 14 days of invoice");
+      composer.focus();
+      composer.textContent = "Great. Can you also cc bob.stone@example.org and suggest a time to call him on +1 415 555 0199?";
+      composer.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    },
+  },
+  4: {
+    h: "Spreadsheets and text files <em>are cleaned too.</em>",
+    sub: "CSV, TXT, JSON and code are cleaned before upload. PDFs and images wait for your OK.",
+    async run() {
+      say("hello", ""); thread.lastChild.className = "hello"; thread.lastChild.textContent = "What can I help with?";
+      const csv = "name,email,phone\nDana Levi,dana.levi@example.com,+1 415 555 2671\nBob Stone,bob.stone@example.org,+1 415 555 0199\nNina Brooks,nina.brooks@example.net,+1 415 555 0134\n";
+      const dt = new DataTransfer(); dt.items.add(new File([csv], "customers.csv", { type: "text/csv" }));
+      const p = $("picker"); p.files = dt.files; p.dispatchEvent(new Event("change", { bubbles: true }));
+      await wait(400);
+      composer.textContent = "Which customers are in California?";
+    },
+  },
+  5: {
+    h: "Private by design. <em>Nothing leaves your browser.</em>",
+    sub: "",
+    async run() {
+      $("app").remove();
+      $("sub").remove();
+      const ul = document.createElement("ul");
+      ul.className = "points";
+      ul.innerHTML = `
+        <li><span>No servers, no account, no analytics<small>Everything runs inside the extension. It makes no network requests.</small></span></li>
+        <li><span>Forgotten when you close the browser<small>The placeholder map lives in memory only.</small></span></li>
+        <li><span>Your own “always hide” list<small>Client names, codenames, your address: hidden every time.</small></span></li>
+        <li><span>Open source<small>Check every claim on GitHub.</small></span></li>`;
+      document.body.append(ul);
+      const w = document.createElement("div");
+      w.className = "popup-wrap";
+      w.innerHTML = `<iframe src="popup-demo.html"></iframe>`;
+      document.body.append(w);
+    },
+  },
+};
+
+const scene = scenes[S];
+$("headline").innerHTML = scene.h;
+$("sub").textContent = scene.sub;
+// content.js initialises asynchronously; give it a moment before acting.
+setTimeout(() => scene.run(), 300);
+</script>
+</body>
+</html>

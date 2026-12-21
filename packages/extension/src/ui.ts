@@ -53,14 +53,16 @@ function dismiss() {
   current = null;
 }
 
-function label(category: string): string {
-  return isCategory(category) ? CATEGORY_DEFS[category].singular.toLowerCase() : category;
+function label(category: string, count = 1): string {
+  if (!isCategory(category)) return category;
+  const def = CATEGORY_DEFS[category];
+  return (count === 1 ? def.singular : def.plural).toLowerCase();
 }
 
 function summarise(replaced: { category: string }[]): string {
   const counts = new Map<string, number>();
   for (const r of replaced) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
-  return [...counts].map(([c, n]) => `${n} ${label(c)}${n > 1 ? "s" : ""}`).join(", ");
+  return [...counts].map(([c, n]) => `${n} ${label(c, n)}`).join(", ");
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) {
