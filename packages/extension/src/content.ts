@@ -2,7 +2,7 @@
 import { createVault, defaultRedactionOptions, isCategory, type Vault, type VaultConfig, type VaultSnapshot } from "@removemyid/core";
 import { addStats, loadSettings, loadVault, saveVault, vaultKey, type Settings } from "./settings";
 import { createRestorer } from "./restoreDom";
-import { showToast, showSendGuard } from "./ui";
+import { showToast, showSendGuard, showNotice } from "./ui";
 
 /**
  * Runs on AI chat sites.
@@ -96,16 +96,61 @@ function insertText(el: HTMLElement, text: string) {
   }
 }
 
-function selectAll(el: HTMLElement) {
+const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+/**
+ * Select everything in the editor in a way the editor itself notices. Rich
+ * editors (ProseMirror on ChatGPT and Claude) keep their own selection and
+ * sync it from `selectionchange`, which fires asynchronously. Inserting right
+ * after a DOM-level select-all therefore went in at the *old* cursor, so
+ * "Hide and send" appended the clean text next to the original instead of
+ * replacing it. Found on chatgpt.com.
+ */
+async function selectAll(el: HTMLElement) {
   el.focus();
-  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) el.select();
-  else {
-    const range = document.createRange();
-    range.selectNodeContents(el);
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    el.select();
+  } else {
+    document.execCommand("selectAll");
+    // execCommand("selectAll") can escape a contenteditable on some pages; pin it.
     const sel = getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(range);
+    if (sel && (!sel.anchorNode || !el.contains(sel.anchorNode))) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
   }
+  await nextFrame();
+  await nextFrame();
+}
+
+const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/**
+ * Replace the editor's whole content with `text`, then check it really did.
+ * Returns false if the editor still holds anything the detectors flag, so the
+ * caller can refuse to send rather than send the original.
+ */
+async function replaceAll(el: HTMLElement, text: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await selectAll(el);
+    if (attempt === 1) {
+      document.execCommand("delete");
+      await nextFrame();
+    }
+    insertText(el, text);
+    await nextFrame();
+    await nextFrame();
+    if (squash(composerText(el)) === squash(text)) return true;
+  }
+  return false;
+}
+
+/** True if the editor still contains something the detectors would hide. */
+function stillHasPII(el: HTMLElement): boolean {
+  const probe = createVault(vaultConfig(), vault.snapshot());
+  return probe.pseudonymize(composerText(el)).replaced.length > 0;
 }
 
 function countBy(replaced: { category: string }[]) {
@@ -155,7 +200,10 @@ const SEND_BUTTON = [
 /** The composer that a send button belongs to: the nearest editable in its form/container. */
 function composerFor(button: Element): HTMLElement | null {
   let node: Element | null = button;
-  for (let i = 0; node && i < 8; i++, node = node.parentElement) {
+  const form = button.closest("form");
+  const inForm = form?.querySelector(COMPOSER) as HTMLElement | null;
+  if (inForm) return inForm;
+  for (let i = 0; node && i < 15; i++, node = node.parentElement) {
     const found = node.querySelector(COMPOSER) as HTMLElement | null;
     if (found) return found;
   }
@@ -177,20 +225,21 @@ function guardSend(el: HTMLElement, resend: () => void): boolean {
   if (replaced.length === 0) return false;
 
   showSendGuard(replaced, {
-    onReplace: () => {
+    onReplace: async () => {
       const { text: safe, replaced: done } = vault.pseudonymize(text);
-      selectAll(el);
-      insertText(el, safe);
+      const ok = await replaceAll(el, safe);
+      if (!ok || stillHasPII(el)) {
+        // Never send on a failed replace: the original could still be in there.
+        showNotice("Couldn't replace the text in this editor, so nothing was sent. Please clear the box and paste your message instead.");
+        return;
+      }
       void commit(done);
-      // Let the editor process the new content before sending.
-      setTimeout(() => {
-        bypassGuard = true;
-        try {
-          resend();
-        } finally {
-          bypassGuard = false;
-        }
-      }, 50);
+      bypassGuard = true;
+      try {
+        resend();
+      } finally {
+        bypassGuard = false;
+      }
     },
     onSendAnyway: () => {
       bypassGuard = true;
@@ -219,11 +268,33 @@ function onKeyDown(event: KeyboardEvent) {
   }
 }
 
+const SEND_SELECTORS = [
+  'button[data-testid="send-button"]',
+  'button[aria-label="Send message"]',
+  'button[aria-label="Send Message"]',
+  'button[aria-label="Send"]',
+  'button[aria-label*="Send" i]',
+  'button[type="submit"]',
+];
+
+/**
+ * The send button for a composer. ChatGPT's sits more than eight levels above
+ * the editor, outside the old search radius, so the re-send silently did
+ * nothing. Look in the enclosing form first, then widen; within each scope,
+ * try selectors in priority order rather than taking the first in DOM order.
+ */
 function findSendButton(el: HTMLElement): HTMLButtonElement | null {
-  let node: Element | null = el;
-  for (let i = 0; node && i < 8; i++, node = node.parentElement) {
-    const button = node.querySelector(SEND_BUTTON) as HTMLButtonElement | null;
-    if (button) return button;
+  const scopes: Element[] = [];
+  const form = el.closest("form");
+  if (form) scopes.push(form);
+  let node: Element | null = el.parentElement;
+  for (let i = 0; node && i < 15; i++, node = node.parentElement) scopes.push(node);
+  for (const scope of scopes) {
+    for (const selector of SEND_SELECTORS) {
+      for (const b of scope.querySelectorAll<HTMLButtonElement>(selector)) {
+        if (!b.disabled && b.offsetParent !== null) return b;
+      }
+    }
   }
   return null;
 }

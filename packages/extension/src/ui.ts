@@ -143,3 +143,24 @@ export function showSendGuard(
   cancel.onclick = dismiss;
   replace.focus();
 }
+
+/** A short message with no actions, e.g. when a replace could not be verified. */
+export function showNotice(message: string) {
+  const root = mount();
+  const ok = el("button", { className: "primary", textContent: "OK" });
+  root.append(
+    el(
+      "div",
+      { className: "wrap" },
+      el(
+        "div",
+        { className: "card", role: "alert" },
+        el("p", { className: "title" }, el("span", { className: "dot warn" }), "Not sent"),
+        el("p", { className: "muted" }, message),
+        el("div", { className: "row" }, ok)
+      )
+    )
+  );
+  ok.onclick = dismiss;
+  ok.focus();
+}

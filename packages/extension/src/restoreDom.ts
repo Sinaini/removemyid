@@ -12,6 +12,12 @@ import type { Vault } from "@removemyid/core";
  *   those references and the stream renders garbage. So we only rewrite
  *   `nodeValue` in place, and mark restored text with the CSS Custom
  *   Highlight API, which styles ranges without touching the tree.
+ * - **Reverted if it becomes editable.** Some UIs make rendered content
+ *   editable later (ChatGPT's email-draft card is a ProseMirror editor that
+ *   turns editable after it renders). Restored text inside it would let an
+ *   edit absorb the real value into the app's state, so every restored node is
+ *   tracked and switched back to placeholders the moment it is inside an
+ *   editable element.
  * - **Idempotent.** The framework will overwrite our edit on its next render
  *   (during streaming, many times a second); the observer simply restores
  *   again. Restored text contains no placeholders, so a second pass is a no-op.
@@ -27,6 +33,8 @@ export function createRestorer(getVault: () => Vault) {
   const pending = new Set<Node>();
   let scheduled = false;
   const ranges = new Set<Range>();
+  /** Every node we rewrote: what it said before, and what we made it say. */
+  const restored = new Map<Text, { tokens: string; real: string }>();
 
   const highlightSupported = typeof CSS !== "undefined" && "highlights" in CSS;
 
@@ -46,6 +54,7 @@ export function createRestorer(getVault: () => Vault) {
     const after = vault.restore(before);
     if (after === before) return;
     node.nodeValue = after;
+    restored.set(node, { tokens: before, real: after });
 
     if (highlightSupported) {
       // Mark each restored value. Positions are found by locating originals
@@ -77,6 +86,14 @@ export function createRestorer(getVault: () => Vault) {
     scheduled = false;
     const nodes = [...pending];
     pending.clear();
+    // Undo restores that are now inside an editable, before anything else.
+    for (const [node, rec] of restored) {
+      if (!node.isConnected || node.nodeValue !== rec.real) restored.delete(node);
+      else if (skip(node)) {
+        node.nodeValue = rec.tokens;
+        restored.delete(node);
+      }
+    }
     if (getVault().size() === 0) return;
     for (const node of nodes) if (node.isConnected) walk(node);
     if (highlightSupported) {
@@ -99,10 +116,17 @@ export function createRestorer(getVault: () => Vault) {
       observer = new MutationObserver((mutations) => {
         for (const m of mutations) {
           if (m.type === "characterData") schedule(m.target);
+          else if (m.type === "attributes") schedule(m.target);
           else for (const n of m.addedNodes) schedule(n);
         }
       });
-      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["contenteditable"],
+      });
       schedule(document.body);
     },
     stop() {
@@ -110,6 +134,8 @@ export function createRestorer(getVault: () => Vault) {
       observer = null;
       if (highlightSupported) (CSS as any).highlights.delete(HIGHLIGHT);
       ranges.clear();
+      for (const [node, rec] of restored) if (node.isConnected && node.nodeValue === rec.real) node.nodeValue = rec.tokens;
+      restored.clear();
     },
     /** New placeholders are known: sweep the page again. */
     refresh() {
