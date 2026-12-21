@@ -1,0 +1,21 @@
+{
+  "name": "@removemyid/extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser extension: use ChatGPT, Claude and Gemini without sending them personal data.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "package": "node build.mjs --zip",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@removemyid/core": "*"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "esbuild": "^0.28.2"
+  }
+}

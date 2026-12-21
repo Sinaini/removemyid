@@ -10,7 +10,7 @@ import {
   withRedactedSuffix,
   type PreviewHandle,
 } from "../lib/files/download";
-import { ALL_CATEGORIES, defaultRedactionOptions } from "../lib/redaction/options";
+import { ALL_CATEGORIES, defaultRedactionOptions } from "@removemyid/core";
 import { trackEvent } from "../lib/analytics";
 import { generateId } from "../lib/id";
 import type {

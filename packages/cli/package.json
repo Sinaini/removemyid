@@ -1,0 +1,32 @@
+{
+  "name": "@removemyid/cli",
+  "version": "0.1.0",
+  "description": "Redact personal data from text and files on the command line, and an MCP server that lets AI agents work on your files without seeing the personal data in them.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinaini/removemyid.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "removemyid": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@removemyid/core": "*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0"
+  }
+}

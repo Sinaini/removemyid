@@ -9,7 +9,7 @@ import {
   GROUP_ORDER,
   categoriesInGroup,
   type CategoryGroup,
-} from "../../lib/redaction/registry";
+} from "@removemyid/core";
 
 interface ConfigurePageProps {
   filename: string;

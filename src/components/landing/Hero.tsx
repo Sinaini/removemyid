@@ -1,5 +1,11 @@
+import { lazy, Suspense } from "react";
+import { Link } from "react-router-dom";
 import { ArrowRight, WifiOff } from "lucide-react";
 import GithubIcon from "../shared/GithubIcon";
+import { trackEvent } from "../../lib/analytics";
+
+// The demo pulls in the NLP engine, so it loads after the hero text paints.
+const AiDemo = lazy(() => import("./AiDemo"));
 
 interface HeroProps {
   onGetStarted: () => void;
@@ -28,31 +34,43 @@ export default function Hero({ onGetStarted }: HeroProps) {
 
       <div className="mx-auto max-w-4xl px-6 pt-20 pb-16 text-center sm:pt-28">
         <h1 className="text-4xl font-semibold tracking-tight text-ink-50 sm:text-6xl">
-          Redact your personal data,{" "}
-          <span className="text-signal-400">without leaving your browser</span>
+          Use AI without{" "}
+          <span className="text-signal-400">leaking personal data</span>
         </h1>
 
-        <p className="mx-auto mt-5 max-w-xl text-base text-ink-300 sm:text-lg">
-          RemoveMyID scrubs names, emails, phone numbers, and IDs from your
-          files. Every byte of processing happens locally on your device — no
-          server, no upload, no third party ever sees your data.
+        <p className="mx-auto mt-5 max-w-2xl text-base text-ink-300 sm:text-lg">
+          Names, emails, phone numbers and IDs are swapped for placeholders on
+          your device before ChatGPT, Claude or Gemini sees them, and swapped
+          back in the answer. The same engine redacts files, PDFs and scans.
+          Nothing is ever uploaded.
         </p>
 
-        <div className="mt-10">
+        <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Link
+            to="/ai"
+            onClick={() => trackEvent("ai_tools_clicked", { location: "hero" })}
+            className="inline-flex items-center gap-2 rounded-lg bg-signal-500 px-6 py-3 text-sm font-medium text-accent-ink shadow-lg shadow-signal-500/20 transition hover:bg-signal-400 hover:shadow-signal-400/30 active:scale-[0.98]"
+          >
+            Protect my AI chats
+            <ArrowRight className="h-4 w-4" strokeWidth={2} />
+          </Link>
           <button
             type="button"
             onClick={onGetStarted}
-            className="inline-flex items-center gap-2 rounded-lg bg-signal-500 px-6 py-3 text-sm font-medium text-accent-ink shadow-lg shadow-signal-500/20 transition hover:bg-signal-400 hover:shadow-signal-400/30 active:scale-[0.98]"
+            className="inline-flex items-center gap-2 rounded-lg border border-ink-700 px-6 py-3 text-sm font-medium text-ink-100 transition hover:border-ink-500 active:scale-[0.98]"
           >
-            Get started
-            <ArrowRight className="h-4 w-4" strokeWidth={2} />
+            Redact a file
           </button>
         </div>
 
-        <div className="mt-6 flex flex-col items-center gap-2">
+        <Suspense fallback={<div className="mx-auto mt-12 h-[420px] max-w-3xl" aria-hidden />}>
+          <AiDemo />
+        </Suspense>
+
+        <div className="mt-8 flex flex-col items-center gap-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900/60 px-4 py-1.5 text-xs font-medium text-ink-300">
             <WifiOff className="h-3.5 w-3.5 text-signal-400" strokeWidth={2} />
-            100% client-side — nothing is ever uploaded
+            Runs on your device. There is no server to send your data to.
           </div>
           <a
             href="https://github.com/Sinaini/removemyid"
@@ -61,7 +79,7 @@ export default function Hero({ onGetStarted }: HeroProps) {
             className="inline-flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900/60 px-4 py-1.5 text-xs font-medium text-ink-300 transition hover:border-ink-600 hover:text-ink-50"
           >
             <GithubIcon className="h-3.5 w-3.5 text-signal-400" />
-            Open source — view on GitHub
+            Open source. Read every line on GitHub
           </a>
         </div>
       </div>

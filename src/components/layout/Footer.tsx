@@ -1,3 +1,6 @@
+import { Link } from "react-router-dom";
+import { PROFESSIONS } from "../../lib/professions";
+
 export default function Footer() {
   return (
     <footer className="border-t border-ink-800/80">
@@ -12,9 +15,17 @@ export default function Footer() {
           />
           <span>RemoveMyID</span>
         </div>
+        <nav className="flex flex-wrap justify-center gap-x-4 gap-y-1" aria-label="Guides">
+          <Link to="/ai" className="hover:text-ink-50">AI tools</Link>
+          <Link to="/teams" className="hover:text-ink-50">Teams</Link>
+          {PROFESSIONS.map((p) => (
+            <Link key={p.slug} to={`/for/${p.slug}`} className="hover:text-ink-50">
+              For {p.plural.toLowerCase()}
+            </Link>
+          ))}
+        </nav>
         <p className="text-center sm:text-right">
-          Your files are processed entirely on your device and are never
-          uploaded, stored, or transmitted anywhere.
+          Processed on your device. Never uploaded, stored or transmitted.
         </p>
       </div>
     </footer>

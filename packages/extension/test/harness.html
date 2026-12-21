@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>RemoveMyID harness</title>
+  <link rel="stylesheet" href="content.css" />
+  <style>
+    body { font: 15px system-ui; max-width: 720px; margin: 40px auto; }
+    .msg { padding: 10px 14px; border-radius: 10px; margin: 8px 0; white-space: pre-wrap; }
+    .user { background: #eef2ff; } .assistant { background: #f1f5f9; }
+    form { display: flex; gap: 8px; align-items: flex-end; margin-top: 16px; }
+    #composer { flex: 1; min-height: 60px; border: 1px solid #94a3b8; border-radius: 8px; padding: 8px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Fake chat</h1>
+  <div id="thread"></div>
+  <form id="form">
+    <div id="composer" contenteditable="true"></div>
+    <button type="submit" data-testid="send-button" aria-label="Send message">Send</button>
+  </form>
+  <script>
+    // What the "AI provider" received. The test asserts on this.
+    window.__sent = [];
+    const thread = document.getElementById("thread");
+    const composer = document.getElementById("composer");
+    function send() {
+      const text = composer.innerText.trim();
+      if (!text) return;
+      window.__sent.push(text);
+      composer.textContent = "";
+      const u = document.createElement("div");
+      u.className = "msg user";
+      u.textContent = text;
+      thread.append(u);
+      // Stream the reply into ONE text node, as React does while streaming.
+      const a = document.createElement("div");
+      a.className = "msg assistant";
+      const node = document.createTextNode("");
+      a.append(node);
+      thread.append(a);
+      const reply = "Sure. I'll draft a note to " + text.replace(/^.*?:\s*/, "") + " right away.";
+      let i = 0;
+      const t = setInterval(() => {
+        i = Math.min(reply.length, i + 3);
+        node.nodeValue = reply.slice(0, i);
+        if (i >= reply.length) { clearInterval(t); window.__done = true; }
+      }, 15);
+    }
+    document.getElementById("form").addEventListener("submit", (e) => { e.preventDefault(); send(); });
+    composer.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+  </script>
+  <script src="chrome-stub.js"></script>
+  <script src="content.js"></script>
+</body>
+</html>

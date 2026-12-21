@@ -3,7 +3,7 @@ import type { RedactionSummary, ReplacementMode } from "../../types";
 import {
   REPLACEMENT_MODE_HINTS,
   REPLACEMENT_MODE_LABELS,
-} from "../../lib/redaction/pseudonym";
+} from "@removemyid/core";
 
 const MODES: ReplacementMode[] = ["redacted", "label", "pseudonym"];
 

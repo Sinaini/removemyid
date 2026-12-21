@@ -15,7 +15,7 @@ import {
   createRedactionContext,
   mergeSummaries,
   excludeMatches,
-} from "../redaction/redact";
+} from "@removemyid/core";
 import type {
   PIIMatch,
   RedactionOptions,

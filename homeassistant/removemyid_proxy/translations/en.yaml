@@ -1,0 +1,19 @@
+configuration:
+  upstream:
+    name: AI provider
+    description: Where requests go after personal data is removed.
+  custom_upstream_url:
+    name: Custom provider URL
+    description: Used when the provider is "custom", e.g. https://my-llm.example.com
+  always_redact:
+    name: Always hide these terms
+    description: Family names, your street address, your Wi-Fi name, room names that identify people. Each becomes a placeholder like [TERM_1].
+  never_redact:
+    name: Never hide these terms
+    description: Words the detector wrongly flags, such as device or brand names.
+  skip_categories:
+    name: Categories to leave alone
+    description: "Any of: email, phone, url, ipAddress, macAddress, person, place, postalCode, date, age, secret, ..."
+  log_stats:
+    name: Log counts
+    description: Log how many items were hidden per request. Values themselves are never logged.

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Highlighter, Info, X } from "lucide-react";
 import type { ManualSpan, RedactionSummary } from "../../types";
-import { CATEGORY_DEFS, type CategoryGroup } from "../../lib/redaction/registry";
+import { CATEGORY_DEFS, type CategoryGroup } from "@removemyid/core";
 import { buildSegments } from "../../lib/review/segments";
 
 // Written out in full rather than composed as `bg-cat-${group}/25`. Tailwind

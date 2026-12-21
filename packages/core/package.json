@@ -1,0 +1,52 @@
+{
+  "name": "@removemyid/core",
+  "version": "0.1.0",
+  "description": "DOM-free PII detection, redaction and reversible pseudonymisation. Runs in browsers, Web Workers, Node and Deno.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sinaini/removemyid.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://www.removemyid.com",
+  "keywords": [
+    "pii",
+    "redaction",
+    "anonymization",
+    "pseudonymization",
+    "privacy",
+    "llm",
+    "gdpr"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean --target es2022",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "compromise": "^14.16.0"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0"
+  }
+}

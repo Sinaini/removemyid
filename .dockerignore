@@ -7,3 +7,5 @@ dist
 .env.*
 test
 *.log
+**/node_modules
+**/dist
