@@ -1,0 +1,5 @@
+# Home Assistant add-on repository. Add this repository's URL under
+# Settings -> Add-ons -> Add-on Store -> ⋮ -> Repositories.
+name: RemoveMyID add-ons
+url: https://github.com/Sinaini/removemyid
+maintainer: Sinaini
