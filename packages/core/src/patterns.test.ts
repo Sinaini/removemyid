@@ -172,3 +172,18 @@ describe("maxDigitRun", () => {
     expect(maxDigitRun("no digits")).toBe(0);
   });
 });
+
+describe("findPhones bracket balance", () => {
+  it("does not swallow a closing paren that belongs to the sentence", () => {
+    const text = "Dana (dana@example.com, 054-399-0303) is late.";
+    expect(findPhones(text).map((m) => m.text)).toEqual(["054-399-0303"]);
+  });
+
+  it("keeps balanced area-code parens", () => {
+    expect(findPhones("Call +1 (415) 555-2671 now").map((m) => m.text)).toEqual(["+1 (415) 555-2671"]);
+  });
+
+  it("drops an unpaired leading paren", () => {
+    expect(findPhones("(054-399-0303 is mine").map((m) => m.text)).toEqual(["054-399-0303"]);
+  });
+});

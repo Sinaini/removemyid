@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import ThemeToggle from "./ThemeToggle";
 import GithubIcon from "../shared/GithubIcon";
 import { trackEvent } from "../../lib/analytics";
@@ -31,6 +32,8 @@ export default function Header({ isLanding, onLogoClick, onGetStarted }: HeaderP
 
         <div className="flex items-center gap-4">
           <nav className="hidden items-center gap-6 text-sm text-ink-300 sm:flex">
+            <Link to="/ai" className="transition hover:text-ink-50">AI tools</Link>
+            <Link to="/teams" className="transition hover:text-ink-50">Teams</Link>
             <a
               href="https://github.com/Sinaini/removemyid"
               target="_blank"

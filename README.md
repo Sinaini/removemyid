@@ -4,7 +4,7 @@
 
 <h1 align="center">RemoveMyID</h1>
 
-<p align="center"><strong>Redact personal data from your files without it ever leaving your browser.</strong></p>
+<p align="center"><strong>Use AI without leaking personal data. Redact files without uploading them.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Sinaini/removemyid/actions/workflows/ci.yml"><img src="https://github.com/Sinaini/removemyid/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -14,6 +14,23 @@
 RemoveMyID is a 100% client-side PII redaction tool. Drop in a `.txt`, `.csv`, `.pdf`, or image file, choose what to scrub, and get a redacted copy back — no upload, no backend, no third party ever sees the file. Every byte of processing happens locally — in a Web Worker for text, and via in-browser OCR for images — using regex and lightweight NLP running in your own browser tab.
 
 🔗 **Live demo:** [removemyid.com](https://www.removemyid.com)
+
+## The RemoveMyID family
+
+One open-source detection engine, packaged for the places personal data
+actually leaks:
+
+| Package | For | What it does |
+|---|---|---|
+| [Web app](https://www.removemyid.com) | Anyone | Redact `.txt`, `.csv`, `.pdf`, `.docx` and images in the browser |
+| [Browser extension](packages/extension) | ChatGPT, Claude, Gemini, Copilot… users | Hides personal data in what you paste and send, shows real values in answers |
+| [LLM proxy](packages/proxy) | Developers, companies | Drop-in base URL that pseudonymises requests and restores responses (streaming included) |
+| [Home Assistant add-on](homeassistant/removemyid_proxy) | Smart homes | Keeps family names and your address out of cloud Assist prompts |
+| [CLI and MCP server](packages/cli) | Claude Code, Cursor, scripts | Agents read files as `[PERSON_1]`, and written files get real values back on disk |
+| [`@removemyid/core`](packages/core) | Builders | The engine, including the reversible `createVault()` |
+
+The AI-facing tools all use *reversible* pseudonyms: the model sees
+`[PERSON_1]`, you see "Dana Levi". The mapping never leaves your machine.
 
 ## Why
 
@@ -73,6 +90,10 @@ npm run lint      # oxlint
 No environment variables, no API keys, no backend to stand up — it's a static site.
 
 ## Project structure
+
+This is an npm-workspaces monorepo. The web app lives at the root; the rest is
+under `packages/`. `npm test` runs every package's tests and
+`npm run build:packages` builds them.
 
 ```
 src/

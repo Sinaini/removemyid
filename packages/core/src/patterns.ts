@@ -161,7 +161,32 @@ export function findEmails(text: string): PIIMatch[] {
 const ISO_DATE_SHAPE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC_DATE_SHAPE_RE = /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/;
 
+const count = (s: string, ch: string) => s.split(ch).length - 1;
+
+/**
+ * Each group's parens are optional on their own, so the pattern can take a
+ * bracket that belongs to the sentence: "(dana@x.com, 054-399-0303)" matched
+ * "054-399-0303)", and the replacement ate the closing paren. Trim edge
+ * brackets that have no partner inside the match.
+ */
+function balanceParens(m: PIIMatch): PIIMatch {
+  let { start, end, text } = m;
+  while (text.endsWith(")") && count(text, ")") > count(text, "(")) {
+    text = text.slice(0, -1);
+    end -= 1;
+  }
+  while (text.startsWith("(") && count(text, "(") > count(text, ")")) {
+    text = text.slice(1);
+    start += 1;
+  }
+  return { ...m, start, end, text };
+}
+
 export function findPhones(text: string): PIIMatch[] {
+  return findPhoneCandidates(text).map(balanceParens);
+}
+
+function findPhoneCandidates(text: string): PIIMatch[] {
   return matchesFor(PHONE_CANDIDATE_RE, text, "phone", (match) => {
     // Date-shaped candidates are rejected here as well as being outranked by
     // the `date` category, so the value is never *labelled* a phone number

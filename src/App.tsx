@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
@@ -7,6 +7,10 @@ import RedactFunnel from "./components/pages/RedactFunnel";
 import ResultsRoute from "./components/pages/ResultsRoute";
 import { trackPageView, trackEvent } from "./lib/analytics";
 import { useRedactionFunnel } from "./hooks/useRedactionFunnel";
+
+const AiPage = lazy(() => import("./components/pages/AiPage"));
+const TeamsPage = lazy(() => import("./components/pages/TeamsPage"));
+const ProfessionPage = lazy(() => import("./components/pages/ProfessionPage"));
 
 function App() {
   const navigate = useNavigate();
@@ -32,11 +36,16 @@ function App() {
         onGetStarted={startFunnel}
       />
       <main className="flex-1">
+        <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<LandingPage onGetStarted={startFunnel} />} />
           <Route path="/redact" element={<RedactFunnel funnel={funnel} />} />
           <Route path="/results" element={<ResultsRoute funnel={funnel} />} />
+          <Route path="/ai" element={<AiPage />} />
+          <Route path="/teams" element={<TeamsPage />} />
+          <Route path="/for/:slug" element={<ProfessionPage />} />
         </Routes>
+        </Suspense>
       </main>
       <Footer />
     </div>
