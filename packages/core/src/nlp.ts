@@ -21,7 +21,14 @@ function extractMatches(
     const first = match.terms[0];
     const last = match.terms[match.terms.length - 1];
     const start = first.offset.start;
-    const end = last.offset.start + last.offset.length;
+    let end = last.offset.start + last.offset.length;
+    // compromise splits on whitespace, so in CSV-like text ("Dana Levi,dana@x.com")
+    // a term can swallow the delimiter and whatever follows it. That span then
+    // loses the overlap contest to the email and the surname leaks. Clip at
+    // the first character that can't be part of a name or place.
+    const body = /^[\p{L}\p{M}'’.\- ]*[\p{L}\p{M}]/u.exec(text.slice(start, end));
+    if (!body) continue;
+    end = start + body[0].length;
     results.push({
       category,
       start,
