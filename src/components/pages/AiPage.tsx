@@ -121,7 +121,7 @@ export default function AiPage() {
             {PROFESSIONS.map((p) => (
               <li key={p.slug}>
                 <Link to={`/for/${p.slug}`} className="text-ink-300 hover:text-signal-400">
-                  {p.plural}: {p.headline.toLowerCase()}
+                  {p.plural}: {p.headline[0].toLowerCase() + p.headline.slice(1)}
                 </Link>
               </li>
             ))}
