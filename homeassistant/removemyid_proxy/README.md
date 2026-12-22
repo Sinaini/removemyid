@@ -22,7 +22,7 @@ network, then puts the real ones back in the answer.
 
 1. **Install** the add-on.
 2. **List what to hide.** In the Configuration tab, add your family's names and your address under *Always hide these terms*, then start the add-on.
-3. **Connect your AI.** In an integration with a base URL setting, such as Extended OpenAI Conversation, use `http://<home-assistant-ip>:8787/v1`.
+3. **Connect your AI.** In an integration with a base URL setting, such as Extended OpenAI Conversation, use `http://<home-assistant-ip>:8787/v1`. You can only set it when you add the service, so an existing entry has to be added again.
 
 The built-in OpenAI integration has no base URL setting, so it can't be used.
 The **Documentation** tab has the full guide.

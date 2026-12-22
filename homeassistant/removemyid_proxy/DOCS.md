@@ -65,8 +65,15 @@ Use **Extended OpenAI Conversation** instead:
 
    Use the IP address you open Home Assistant at, for example
    `http://192.168.1.50:8787/v1`.
+
+   > **Already using Extended OpenAI Conversation?** Base URL can only be set
+   > when you add the service. An existing entry has no option to change it, and
+   > it isn't in the conversation agent's settings. Open the integration, click
+   > **Add service**, and create a new entry with the Base URL above. Once it
+   > works, delete the old entry, which still goes straight to OpenAI. Copy any
+   > custom prompt or functions from it first.
 3. **Settings → Voice assistants**, open your assistant and choose it as the
-   **Conversation agent**.
+   **Conversation agent**. If you have two entries, make sure it's the new one.
 
 Any other integration with a base URL setting works the same way. To reach a
 different provider without changing the add-on's setting, put its name first
@@ -113,6 +120,8 @@ with the real values in it.
   hide**, save, and restart the add-on.
 - **"You didn't provide an API key":** the request reached OpenAI without a
   key. Set the key in the integration, not in the add-on.
+- **I can't find the Base URL setting:** it only appears in the **Add service**
+  form, not on an existing entry. See step 3.
 - **Nothing in the log:** the integration isn't using the proxy. Recheck the
   Base URL and the IP address.
 
