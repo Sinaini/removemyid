@@ -78,6 +78,8 @@ in the path: `http://<ip>:8787/anthropic`, `/google`, `/openrouter/v1`,
 Ask Assist something that includes a name from your list, such as
 "Is Noa home?". Then:
 
+- When the add-on starts, the **Log** tab shows `always redact: 7 term(s)`, with
+  the number of terms on your list. If it says 0, your list isn't being used.
 - The add-on's **Log** tab shows one line per request with what was hidden,
   by kind only. Values are never logged:
   ```

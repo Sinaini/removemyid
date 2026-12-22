@@ -16,7 +16,8 @@ WORKDIR /app
 COPY --from=build /app/packages/proxy/dist/server.js ./server.js
 ENV PORT=8787 NODE_ENV=production
 EXPOSE 8787
-USER node
+# Starts as root only to read Home Assistant's root-only /data/options.json;
+# server.js switches to the `node` user before it accepts connections.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
   CMD wget -qO- http://127.0.0.1:8787/healthz >/dev/null || exit 1
 CMD ["node", "server.js"]

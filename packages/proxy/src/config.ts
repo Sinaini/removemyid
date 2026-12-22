@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { ALL_CATEGORIES, defaultRedactionOptions, type PIICategory, type RedactionOptions } from "@removemyid/core";
 
 /**
@@ -46,19 +46,38 @@ function optionsFrom(enabled: string[], disabled: string[]): RedactionOptions {
 }
 
 /**
+ * No file means this isn't a Home Assistant add-on. A file that is there but
+ * can't be used is fatal: carrying on with defaults would drop the user's
+ * "always hide" list and send those names to the provider.
+ */
+function readAddonOptions(path: string): Record<string, unknown> {
+  let raw: string;
+  try {
+    raw = readFileSync(path, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw new Error(`Can't read the add-on's settings (${path}): ${(err as Error).message}`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    // The parser's own message can quote the file, and with it the user's names.
+    throw new Error(`The add-on's settings (${path}) are not valid JSON.`);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error(`The add-on's settings (${path}) are not a JSON object.`);
+  }
+  return parsed as Record<string, unknown>;
+}
+
+/**
  * Environment variables, or a Home Assistant add-on's /data/options.json when
  * present (the add-on writes the user's UI settings there).
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ProxyConfig {
   const haOptionsPath = env.HA_OPTIONS_PATH ?? "/data/options.json";
-  let ha: Record<string, unknown> = {};
-  if (existsSync(haOptionsPath)) {
-    try {
-      ha = JSON.parse(readFileSync(haOptionsPath, "utf8"));
-    } catch {
-      // A malformed options file falls back to env vars rather than crashing.
-    }
-  }
+  const ha = readAddonOptions(haOptionsPath);
   const haList = (key: string): string[] => (Array.isArray(ha[key]) ? (ha[key] as string[]) : []);
   const haString = (key: string): string | undefined => (typeof ha[key] === "string" ? (ha[key] as string) : undefined);
 

@@ -29,6 +29,14 @@ jobs:
           [ "$v" = "$GITHUB_REF_NAME" ] && v="dev"
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/removemyid-proxy" >> "$GITHUB_OUTPUT"
+      # Nothing is published unless the image works with Home Assistant's file permissions.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: packages/proxy/Dockerfile
+          load: true
+          tags: removemyid-proxy:test
+      - run: bash packages/proxy/test-container.sh removemyid-proxy:test
       - uses: docker/build-push-action@v6
         with:
           context: .

@@ -84,6 +84,7 @@ export function createProxy(config: ProxyConfig = loadConfig()) {
         options: config.options,
         alwaysRedact: config.alwaysRedact,
         neverRedact: config.neverRedact,
+        keepMachineValues: true,
       });
 
       let body: string | Uint8Array | undefined;
@@ -163,10 +164,36 @@ export function createProxy(config: ProxyConfig = loadConfig()) {
 }
 
 const isMain = process.argv[1] && /server\.(ts|js|mjs|cjs)$/.test(process.argv[1]);
+/**
+ * Home Assistant writes the add-on's settings readable by root only, so the
+ * container starts as root. Once they are read, nothing needs those rights.
+ */
+function dropRoot() {
+  if (process.getuid?.() !== 0) return;
+  const NODE_USER = 1000; // `node` in the official image
+  try {
+    process.setgroups!([NODE_USER]);
+    process.setgid!(NODE_USER);
+    process.setuid!(NODE_USER);
+  } catch (err) {
+    console.warn(`Could not switch to an unprivileged user: ${(err as Error).message}`);
+  }
+}
+
 if (isMain) {
-  const config = loadConfig();
+  let config: ProxyConfig;
+  try {
+    config = loadConfig();
+  } catch (err) {
+    console.error(`Not starting, because your names would not be hidden. ${(err as Error).message}`);
+    process.exit(1);
+  }
+  dropRoot();
   createProxy(config).listen(config.port, config.host, () => {
     console.log(`removemyid proxy listening on http://${config.host}:${config.port} -> ${config.upstream}`);
     console.log(`  always redact: ${config.alwaysRedact.length} term(s), never redact: ${config.neverRedact.length} term(s)`);
+    if (!config.alwaysRedact.length) {
+      console.warn("  WARNING: the always-hide list is empty. Only emails, phone numbers and common English names will be hidden.");
+    }
   });
 }

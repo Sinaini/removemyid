@@ -2,6 +2,7 @@ import type { PIICategory, PIIMatch, RedactionOptions } from "./types";
 import { CATEGORY_DEFS } from "./registry";
 import { findAllMatches } from "./redact";
 import { findTermMatches, trimAroundTerms, type TermMatch } from "./terms";
+import { withoutMachineValues } from "./machine";
 import { resolveOverlaps } from "./overlap";
 
 /**
@@ -57,6 +58,8 @@ export interface VaultConfig {
    * own company name, a public product name, "Home Assistant".
    */
   neverRedact?: readonly string[];
+  /** Leave clock times and sensor readings alone. For machine-written prompts. */
+  keepMachineValues?: boolean;
 }
 
 export interface PseudonymizeResult {
@@ -201,7 +204,8 @@ export function createVault(config: VaultConfig = {}, seed?: VaultSnapshot): Vau
 
   return {
     pseudonymize(text) {
-      const detected: PIIMatch[] = findAllMatches(text, config.options);
+      const all = findAllMatches(text, config.options);
+      const detected: PIIMatch[] = config.keepMachineValues ? withoutMachineValues(all, text) : all;
       const terms = findTermMatches(text, alwaysRedact, detected);
       const found: TermMatch[] = [...terms, ...trimAroundTerms(detected, terms, text)];
 

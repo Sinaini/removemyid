@@ -1,5 +1,5 @@
 name: RemoveMyID AI Privacy Proxy
-version: "0.1.1"
+version: "0.1.2"
 slug: removemyid_proxy
 description: Strips names, addresses, phone numbers and other personal data from what Home Assistant sends to cloud AI, and puts them back in the answer.
 url: https://github.com/Sinaini/removemyid/tree/master/homeassistant/removemyid_proxy
