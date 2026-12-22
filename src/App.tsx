@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
+import UpdateNotice from "./components/layout/UpdateNotice";
 import LandingPage from "./components/pages/LandingPage";
 import RedactFunnel from "./components/pages/RedactFunnel";
 import ResultsRoute from "./components/pages/ResultsRoute";
@@ -52,6 +53,7 @@ function App() {
         </Suspense>
       </main>
       <Footer />
+      <UpdateNotice fileOpen={funnel.uploadedFile !== null} />
     </div>
   );
 }
