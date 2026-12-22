@@ -1,28 +1,8 @@
-import type { PIICategory, PIIMatch } from "./types";
-import {
-  findEmails,
-  findPhones,
-  findCreditCards,
-  findAccountNumbers,
-  findSSNs,
-  findDates,
-  findAges,
-} from "./patterns";
-import {
-  findIpAddresses,
-  findIbans,
-  findMacAddresses,
-  findUrls,
-  findSecrets,
-  findNationalIds,
-  findRoutingNumbers,
-  findPassports,
-  findDriversLicences,
-  findPostalCodes,
-} from "./identifiers";
-import { findPeople, findPlaces } from "./nlp";
+import type { PIICategory } from "./types";
 
-// Single source of truth for everything a PII category is and does.
+// Single source of truth for everything a PII category is. What it does, the
+// detector, is in detectors.ts: the website shows category names on pages that
+// never detect anything, and the name detector is most of the download.
 //
 // This used to be spread across six declarations (ALL_CATEGORIES,
 // defaultRedactionOptions, DETECTORS, CATEGORY_PRIORITY, emptySummary's
@@ -32,8 +12,8 @@ import { findPeople, findPlaces } from "./nlp";
 // omitting an entry is now a compile error — and that works without needing
 // `strict: true`, which this project does not currently set.
 //
-// Adding a category is three lines: the union member in src/types/index.ts, an
-// entry here, and an icon in categoryMeta.ts.
+// Adding a category is four lines: the union member in src/types/index.ts, an
+// entry here, one in detectors.ts, and an icon in categoryMeta.ts.
 
 /**
  * How a user-typed value in a category's "only these values" list is matched.
@@ -61,8 +41,6 @@ export interface CategoryDefinition {
    * beats compromise tagging part of an email as a place.
    */
   priority: number;
-  /** Pure, DOM-free detector. Must be safe to run inside a Web Worker. */
-  detect: (text: string) => PIIMatch[];
   /** Used by the `label` replacement mode: "EMAIL" renders as [EMAIL]. */
   label: string;
   /** Used by the `pseudonym` mode: "PERSON" renders as [PERSON_1]. */
@@ -104,7 +82,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   // opinion about that text should override it.
   manual: {
     priority: -10,
-    detect: () => [],
     label: "REDACTED",
     pseudonymPrefix: "REDACTED",
     singular: "Marked by you",
@@ -118,7 +95,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   email: {
     priority: 1,
-    detect: findEmails,
     label: "EMAIL",
     pseudonymPrefix: "EMAIL",
     singular: "Email address",
@@ -136,7 +112,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   // into two half-redacted pieces.
   url: {
     priority: 2,
-    detect: findUrls,
     label: "URL",
     pseudonymPrefix: "URL",
     singular: "Web address",
@@ -150,7 +125,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   // Prefix- and keyword-gated, so it is very specific and outranks everything.
   secret: {
     priority: 0,
-    detect: findSecrets,
     label: "SECRET",
     pseudonymPrefix: "SECRET",
     singular: "API key or credential",
@@ -163,7 +137,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   iban: {
     priority: 3,
-    detect: findIbans,
     label: "IBAN",
     pseudonymPrefix: "IBAN",
     singular: "Bank account (IBAN)",
@@ -176,7 +149,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   ssn: {
     priority: 5,
-    detect: findSSNs,
     label: "SSN",
     pseudonymPrefix: "SSN",
     singular: "Social Security Number",
@@ -189,7 +161,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   creditCard: {
     priority: 4,
-    detect: findCreditCards,
     label: "CARD",
     pseudonymPrefix: "CARD",
     singular: "Credit card number",
@@ -207,7 +178,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   // numbers" could expose them.
   date: {
     priority: 10,
-    detect: findDates,
     label: "DATE",
     pseudonymPrefix: "DATE",
     singular: "Date",
@@ -220,7 +190,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   phone: {
     priority: 13,
-    detect: findPhones,
     label: "PHONE",
     pseudonymPrefix: "PHONE",
     singular: "Phone number",
@@ -236,7 +205,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
     // check digit, whereas routingNumber additionally requires the text to say
     // "routing". Explicit textual evidence should win the label.
     priority: 7,
-    detect: findNationalIds,
     label: "ID",
     pseudonymPrefix: "ID",
     singular: "National ID number",
@@ -250,7 +218,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   routingNumber: {
     priority: 6,
-    detect: findRoutingNumbers,
     label: "ROUTING",
     pseudonymPrefix: "ROUTING",
     singular: "Bank routing number",
@@ -265,7 +232,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   // two, so it should win when both could match.
   macAddress: {
     priority: 8,
-    detect: findMacAddresses,
     label: "MAC",
     pseudonymPrefix: "MAC",
     singular: "MAC address",
@@ -279,7 +245,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   // Must outrank phone: "192.168.1.254" also satisfies the phone pattern.
   ipAddress: {
     priority: 9,
-    detect: findIpAddresses,
     label: "IP",
     pseudonymPrefix: "IP",
     singular: "IP address",
@@ -292,7 +257,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   passport: {
     priority: 11,
-    detect: findPassports,
     label: "PASSPORT",
     pseudonymPrefix: "PASSPORT",
     singular: "Passport number",
@@ -305,7 +269,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   driversLicence: {
     priority: 12,
-    detect: findDriversLicences,
     label: "LICENCE",
     pseudonymPrefix: "LICENCE",
     singular: "Driving licence number",
@@ -321,7 +284,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   // default, and a postcode alone is weak identification.
   postalCode: {
     priority: 15,
-    detect: findPostalCodes,
     label: "POSTCODE",
     pseudonymPrefix: "POSTCODE",
     singular: "Postal code",
@@ -337,7 +299,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   // fails, but those categories should win the label whenever they validate.
   accountNumber: {
     priority: 14,
-    detect: findAccountNumbers,
     label: "NUMBER",
     pseudonymPrefix: "NUMBER",
     singular: "Long number (account, reference)",
@@ -350,7 +311,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   age: {
     priority: 16,
-    detect: findAges,
     label: "AGE",
     pseudonymPrefix: "AGE",
     singular: "Age",
@@ -363,7 +323,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   person: {
     priority: 17,
-    detect: findPeople,
     label: "NAME",
     pseudonymPrefix: "PERSON",
     singular: "Name",
@@ -376,7 +335,6 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
   },
   place: {
     priority: 18,
-    detect: findPlaces,
     label: "ADDRESS",
     pseudonymPrefix: "PLACE",
     singular: "Address",

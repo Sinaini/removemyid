@@ -1,7 +1,6 @@
 export type * from "./types";
 
 export {
-  matchId,
   findAllMatches,
   findDocumentMatches,
   emptySummary,
@@ -11,9 +10,11 @@ export {
   redactText,
   createRedactionContext,
   REDACTED,
-  type MatchSource,
   type SummarizeContext,
 } from "./redact";
+
+export { matchId, type MatchSource } from "./matchId";
+export { DETECTORS } from "./detectors";
 
 export {
   CATEGORY_DEFS,

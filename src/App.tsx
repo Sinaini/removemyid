@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef } from "react";
-import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
+import { Navigate, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
 import UpdateNotice from "./components/layout/UpdateNotice";
@@ -64,11 +64,13 @@ function App() {
         onGetStarted={startFunnel}
       />
       <main className="flex-1">
-        <Suspense fallback={null}>
+        {/* As tall as the screen, so the footer doesn't jump when the page arrives. */}
+        <Suspense fallback={<div className="min-h-screen" />}>
         <Routes>
           <Route path="/" element={<LandingPage onGetStarted={startFunnel} />} />
           <Route path="/redact" element={<RedactFunnel funnel={funnel} />} />
           <Route path="/results" element={<ResultsRoute funnel={funnel} />} />
+          <Route path="/de" element={<Navigate to="/de/pdf-schwaerzen" replace />} />
           <Route path="/de/redact" element={<RedactFunnel funnel={funnel} />} />
           <Route path="/de/results" element={<ResultsRoute funnel={funnel} />} />
           <Route path="/redact-pdf" element={<ToolPage slug="redact-pdf" onFile={startWithFile} />} />

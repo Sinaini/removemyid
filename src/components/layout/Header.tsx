@@ -24,7 +24,7 @@ export default function Header({ isLanding, onLogoClick, onGetStarted }: HeaderP
           className="flex items-center gap-2"
         >
           <img
-            src="/logo.png"
+            src="/logo-96.png"
             alt=""
             className="h-8 w-8 rounded-lg"
             width={32}

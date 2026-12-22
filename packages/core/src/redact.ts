@@ -10,6 +10,8 @@ import type {
 import { resolveManualSpans } from "./manual";
 import { findLabelledValues } from "./labels";
 import { ALL_CATEGORIES, CATEGORY_DEFS } from "./registry";
+import { DETECTORS } from "./detectors";
+import { matchId, type MatchSource } from "./matchId";
 import { defaultRedactionOptions } from "./options";
 import { resolveOverlaps } from "./overlap";
 import { findLiteralMatches } from "./literal";
@@ -20,28 +22,7 @@ import {
   type PseudonymBook,
 } from "./pseudonym";
 
-export { REDACTED };
-
-/**
- * Where a match's offsets are measured. A scanned-looking PDF page is now read
- * from its text layer *and* by OCR, and those are two independent coordinate
- * spaces — without this discriminator, offset 120 in the text layer and offset
- * 120 in the OCR output would produce the same id and the user excluding one
- * would silently un-redact the other.
- */
-export type MatchSource = "text" | "ocr";
-
-// Identifies a specific match occurrence so a user can remove one instance
-// from the results list without affecting identical text found elsewhere.
-// `page` distinguishes PDF pages, whose start/end offsets are page-local
-// text positions and would otherwise collide across pages.
-export function matchId(
-  match: Pick<PIIMatch, "category" | "start" | "end">,
-  page?: number,
-  source: MatchSource = "text"
-): string {
-  return `${page ?? "t"}:${source}:${match.category}:${match.start}:${match.end}`;
-}
+export { REDACTED, matchId, type MatchSource };
 
 export function findAllMatches(
   text: string,
@@ -79,7 +60,7 @@ export function findAllMatches(
         allMatches.push(...findLiteralMatches(text, value, category));
       }
     } else {
-      allMatches.push(...CATEGORY_DEFS[category].detect(text));
+      allMatches.push(...DETECTORS[category](text));
     }
   }
 
