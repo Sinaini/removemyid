@@ -1,8 +1,10 @@
 import { defaultRedactionOptions, type PIICategory, type RedactionOptions } from "@removemyid/core";
+import { TOOL_PAGES_DE } from "./toolPages.de";
 
 /**
  * Landing pages for one redaction task each, with the working tool at the top.
- * Titles and descriptions for search results live in routes.ts.
+ * Titles and descriptions for search results live in routes.ts. The keys are
+ * the addresses, without the first slash.
  */
 export interface ToolPageContent {
   /** Broken where the sentence breaks. */
@@ -22,7 +24,13 @@ export interface ToolPageContent {
   benefitsTitle: string;
   benefits: { title: string; body: string }[];
   /** What to hide depends on who will read it. */
-  readers?: { title: string; intro: string; items: { who: string; keep: string; hide: string }[] };
+  readers?: {
+    title: string;
+    intro: string;
+    items: { who: string; keep: string; hide: string }[];
+    sources?: { label: string; url: string }[];
+    note?: string;
+  };
   steps: { title: string; body: string }[];
   faq: { q: string; a: string }[];
   tagline: string;
@@ -33,7 +41,7 @@ export interface ToolPageContent {
 const HOW_TO_VERIFY =
   "No. The page has no server to send it to. You can check: load the page, turn off your internet connection and redact a text file. PDFs and scans work offline too, once you have downloaded the offline pack on the home page. We count visits and events, such as the file type and how many items were hidden, but never what they say.";
 
-export const TOOL_PAGES = {
+const TOOL_PAGES_EN = {
   "redact-pdf": {
     headline: ["Redact a PDF free,", "without uploading it"],
     subhead:
@@ -252,6 +260,8 @@ export const TOOL_PAGES = {
     ],
   },
 } satisfies Record<string, ToolPageContent>;
+
+export const TOOL_PAGES = { ...TOOL_PAGES_EN, ...TOOL_PAGES_DE };
 
 export type ToolSlug = keyof typeof TOOL_PAGES;
 

@@ -1,3 +1,4 @@
+import { useI18n } from "../../hooks/useI18n";
 import { sampleParts } from "../../lib/toolPages";
 
 interface Sample {
@@ -9,6 +10,7 @@ interface Sample {
 
 /** A sheet of paper, so it stays white in both themes. */
 function Sheet({ label, sample, redacted }: { label: string; sample: Sample; redacted?: boolean }) {
+  const { t } = useI18n();
   return (
     <figure>
       <figcaption className="text-sm font-medium text-ink-300">{label}</figcaption>
@@ -21,7 +23,7 @@ function Sheet({ label, sample, redacted }: { label: string; sample: Sample; red
               return <span key={i} className="font-mono text-emerald-800">{sample.placeholder}</span>;
             }
             return (
-              <span key={i} role="img" aria-label="redacted" className="break-all bg-black text-black select-none">
+              <span key={i} role="img" aria-label={t("redacted")} className="break-all bg-black text-black select-none">
                 {"█".repeat(text.length)}
               </span>
             );
@@ -33,11 +35,12 @@ function Sheet({ label, sample, redacted }: { label: string; sample: Sample; red
 }
 
 export default function BeforeAfter({ sample }: { sample: Sample }) {
+  const { t } = useI18n();
   return (
     <>
       <div className="grid gap-6 md:grid-cols-2">
-        <Sheet label="Before" sample={sample} />
-        <Sheet label="After" sample={sample} redacted />
+        <Sheet label={t("Before")} sample={sample} />
+        <Sheet label={t("After")} sample={sample} redacted />
       </div>
       <p className="mt-4 text-center text-sm text-ink-400">{sample.caption}</p>
     </>

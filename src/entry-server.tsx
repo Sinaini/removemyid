@@ -4,7 +4,7 @@ import { prerenderToNodeStream } from "react-dom/static";
 import { StaticRouter } from "react-router-dom";
 import App from "./App";
 
-export { langOf } from "./lib/i18n";
+export { langOf, otherLanguage } from "./lib/i18n";
 export { ROUTES, canonicalUrl, metaFor, SITE_URL } from "./lib/routes";
 
 /** The finished HTML of one page as a Node stream, with lazy-loaded pages waited for. */
