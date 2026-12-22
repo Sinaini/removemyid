@@ -9,7 +9,7 @@ const update = watchForUpdate(navigator.serviceWorker);
  * nothing to lose, and asks once a file has been chosen or something typed.
  */
 export default function UpdateNotice({ fileOpen }: { fileOpen: boolean }) {
-  const ready = useSyncExternalStore(update.subscribe, update.isReady);
+  const ready = useSyncExternalStore(update.subscribe, update.isReady, () => false);
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {

@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { PanelTop, Server, Home, Terminal, Package, ArrowRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { usePageMeta } from "../../hooks/usePageMeta";
 import { PROFESSIONS } from "../../lib/professions";
 import { trackEvent } from "../../lib/analytics";
 
@@ -64,11 +63,6 @@ const TOOLS: Tool[] = [
 ];
 
 export default function AiPage() {
-  usePageMeta(
-    "Use AI without leaking personal data | RemoveMyID",
-    "Browser extension, LLM proxy, Home Assistant add-on and MCP server that keep personal data out of ChatGPT, Claude and Gemini. Open source, runs locally."
-  );
-
   return (
     <div className="mx-auto max-w-5xl px-6 py-16">
       <div className="mx-auto max-w-2xl text-center">

@@ -1,14 +1,29 @@
-import { defineConfig } from 'vite'
+import { copyFile } from 'node:fs/promises'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/**
+ * Keeps an empty copy of the page as app.html. scripts/prerender.mjs fills
+ * index.html with the home page's content, so the service worker needs a neutral
+ * shell to open the other pages with. Runs before the worker's file list is made.
+ */
+const appShell = (): Plugin => ({
+  name: 'app-shell',
+  apply: (_, { isSsrBuild }) => !isSsrBuild,
+  writeBundle: ({ dir }) => copyFile(`${dir}/index.html`, `${dir}/app.html`),
+})
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
+  // The server build only exists to pre-render pages and is deleted afterwards.
+  build: isSsrBuild ? { outDir: 'dist-ssr', copyPublicDir: false } : {},
   plugins: [
     react(),
     tailwindcss(),
-    VitePWA({
+    appShell(),
+    !isSsrBuild && VitePWA({
       // A manifest already exists at public/favicon/site.webmanifest and is
       // linked from index.html — this plugin is only here for the service
       // worker (offline caching), not to generate/replace that manifest.
@@ -25,8 +40,10 @@ export default defineConfig({
         // These are matched by the .js glob above but are multi-MB OCR
         // assets meant to be runtime-cached (see runtimeCaching), not
         // force-downloaded as part of the app shell precache.
-        globIgnores: ['tesseract/**', 'tessdata/**'],
-        navigateFallback: 'index.html',
+        globIgnores: ['tesseract/**', 'tessdata/**', 'index.html'],
+        navigateFallback: 'app.html',
+        // Real files, not pages of the app.
+        navigateFallbackDenylist: [/\.(xml|txt)$/],
         runtimeCaching: [
           {
             // pdf.js's worker script — needed for every PDF redaction.
@@ -62,4 +79,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))

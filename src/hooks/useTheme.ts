@@ -1,31 +1,34 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 export type Theme = "dark" | "light";
 
-const STORAGE_KEY = "theme";
+const listeners = new Set<() => void>();
 
-function getInitialTheme(): Theme {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === "dark" || stored === "light") return stored;
-  return window.matchMedia("(prefers-color-scheme: light)").matches
-    ? "light"
-    : "dark";
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+// The inline script in index.html sets data-theme before first paint, so the
+// attribute is the source of truth. Pre-rendered HTML can't know the visitor's
+// theme and assumes dark; React corrects the toggle right after hydration.
+const current = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+const onServer = (): Theme => "dark";
+
+function toggleTheme() {
+  const next: Theme = current() === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("theme", next);
+  listeners.forEach((listener) => listener());
 }
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const theme = useSyncExternalStore(subscribe, current, onServer);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem(STORAGE_KEY, theme);
-
     const meta = document.querySelector('meta[name="theme-color"]');
     meta?.setAttribute("content", theme === "dark" ? "#05070d" : "#ffffff");
   }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((current) => (current === "dark" ? "light" : "dark"));
-  }, []);
 
   return { theme, toggleTheme };
 }

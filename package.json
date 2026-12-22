@@ -28,7 +28,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx && node scripts/prerender.mjs",
     "lint": "oxlint",
     "test": "vitest run && npm run test --workspaces --if-present",
     "test:watch": "vitest",

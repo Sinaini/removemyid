@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDown,
@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
-import { usePageMeta } from "../../hooks/usePageMeta";
+import Faq from "../shared/Faq";
+import TaglineReveal from "../shared/TaglineReveal";
 import { trackEvent } from "../../lib/analytics";
 
 const REPO = "https://github.com/Sinaini/removemyid";
@@ -143,48 +144,6 @@ function LogPanel() {
   );
 }
 
-/** Large tagline whose words light up one by one as they scroll past. */
-function TaglineReveal({ text }: { text: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    const words = Array.from(ref.current?.querySelectorAll<HTMLElement>("[data-word]") ?? []);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
-      words.forEach((w) => (w.style.opacity = "1"));
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          (e.target as HTMLElement).style.opacity = "1";
-          io.unobserve(e.target);
-        }
-      },
-      { rootMargin: "0px 0px -35% 0px" }
-    );
-    words.forEach((w) => io.observe(w));
-    return () => io.disconnect();
-  }, []);
-
-  return (
-    <p
-      ref={ref}
-      className="mx-auto max-w-[680px] text-center text-4xl font-semibold tracking-tight text-ink-50 [text-wrap:balance] sm:text-5xl"
-    >
-      {text.split(" ").map((word, i) => (
-        <span
-          key={i}
-          data-word
-          style={{ opacity: 0.3 }}
-          className="transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        >
-          {word}{" "}
-        </span>
-      ))}
-    </p>
-  );
-}
-
 const BENEFITS = [
   {
     icon: ShieldCheck,
@@ -253,22 +212,9 @@ const FAQ = [
   },
 ];
 
-const FAQ_SCHEMA = JSON.stringify({
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQ.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
-});
-
 export default function HomeAssistantPage() {
-  usePageMeta(
-    "Home Assistant AI privacy add-on | RemoveMyID",
-    "Use ChatGPT, Claude or Gemini with Home Assistant Assist without sending your family's names and address to the cloud. Free, open-source add-on."
-  );
-
   return (
     <div className="mx-auto max-w-5xl px-6 py-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: FAQ_SCHEMA }} />
-
       <section className="mx-auto max-w-[680px] text-center">
         <p className="text-sm font-medium text-signal-400">Home Assistant add-on</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight text-ink-50 [text-wrap:balance] sm:text-5xl">
@@ -353,17 +299,7 @@ export default function HomeAssistantPage() {
 
       <section className="mt-24">
         <h2 className="text-center text-2xl font-semibold tracking-tight text-ink-50">Questions</h2>
-        <div className="mx-auto mt-8 max-w-3xl divide-y divide-ink-800 rounded-2xl border border-ink-800">
-          {FAQ.map(({ q, a }) => (
-            <details key={q} className="group p-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-ink-50 focus-visible:outline-2 focus-visible:outline-signal-400">
-                {q}
-                <ArrowRight className="h-4 w-4 shrink-0 text-ink-400 transition-transform duration-300 group-open:rotate-90" strokeWidth={2} />
-              </summary>
-              <p className="mt-3 text-sm text-ink-300 [text-wrap:pretty]">{a}</p>
-            </details>
-          ))}
-        </div>
+        <Faq items={FAQ} />
       </section>
 
       <section className="mt-32">
