@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Home Assistant add-on art</title>
+<style>
+@font-face{font-family:Inter;src:url(../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:Grotesk;src:url(../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2);font-weight:300 700}
+@font-face{font-family:Mono;src:url(../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2)}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;background:transparent}
+body{font-family:Inter;color:#f4f6fb}
+.print{background:var(--c);-webkit-mask:url(../../public/logo-nobg.png) center/165% no-repeat;mask:url(../../public/logo-nobg.png) center/165% no-repeat}
+/* icon and logo */
+.mark{position:relative}.mark svg{position:absolute;inset:0;width:100%;height:100%}
+.mark .print{position:absolute;left:19%;top:28%;width:62%;height:62%;--c:#05070d}
+.logo{width:500px;height:200px;display:flex;align-items:center;gap:20px;padding:0 24px;border-radius:36px;background:#0b0f1a}
+.logo .mark{width:132px;height:132px;flex:none}
+.logo b{font:600 46px/1 Grotesk;letter-spacing:-.02em;display:block}
+.logo span{display:block;margin-top:12px;font:500 23px Inter;color:#7fe8c4}
+/* illustrations */
+.art{width:1400px;position:relative;background:#0b0f1a;border-radius:32px;overflow:hidden}
+.hero{height:760px}.pair{height:610px;padding:52px 60px}
+h1{font:600 60px/1.08 Grotesk;letter-spacing:-.02em}em{font-style:normal;color:#7fe8c4}
+.tok{font-family:Mono;font-size:.88em;color:#d5faed;background:#123d38;border-radius:8px;padding:.1em .35em;white-space:nowrap}
+.hero h1{position:absolute;left:60px;top:50px}
+.hero svg{position:absolute;inset:0}
+.lab{position:absolute;text-align:center;font:600 30px Grotesk}
+.lab small{display:block;margin-top:6px;font:400 24px Inter;color:#a3adc9}
+.msg{position:absolute;font-size:27px;font-weight:500;white-space:nowrap;padding:13px 20px;border-radius:16px;background:#1b2138;transform:translateX(-50%)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:36px}
+.card{border-radius:24px;padding:32px 34px;background:#121729;font-size:31px;line-height:1.62;height:310px}
+.card.safe{background:#0f2b2b}
+.card h2{font:600 27px Grotesk;color:#a3adc9;margin-bottom:14px}.card.safe h2{color:#7fe8c4}
+.real{color:#ffd08a}
+.answer{margin-top:28px;font-size:31px;text-align:center;color:#ccd2e6}
+</style></head><body><script>
+const mark=`<svg viewBox="0 0 100 100"><path d="M50 8 L92 43 V84 a9 9 0 0 1-9 9 H17 a9 9 0 0 1-9-9 V43 Z" fill="#14b886" stroke="#14b886" stroke-width="7" stroke-linejoin="round"/></svg><div class="print"></div>`;
+const t=n=>`<span class="tok">[TERM_${n}]</span>`, r=s=>`<span class="real">${s}</span>`;
+const scenes={
+icon:`<div class="mark" style="width:512px;height:512px">${mark}</div>`,
+logo:`<div class="logo"><div class="mark">${mark}</div><div><b>RemoveMyID</b><span>AI Privacy Proxy</span></div></div>`,
+hero:`<div class="art hero"><h1>Your home talks to AI.<br><em>Your names stay home.</em></h1>
+<svg viewBox="0 0 1400 760" fill="none">
+ <rect x="60" y="232" width="860" height="468" rx="30" fill="#0f1626" stroke="#2a3252" stroke-width="3" stroke-dasharray="12 11"/>
+ <g stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M340 408H612m-15-13 15 13-15 13" stroke="#ffd08a"/><path d="M612 500H340m15-13-15 13 15 13" stroke="#ffd08a"/>
+  <path d="M808 408H1086m-15-13 15 13-15 13" stroke="#3ed6a5"/><path d="M1086 500H808m15-13-15 13 15 13" stroke="#3ed6a5"/></g>
+ <g><path d="M122 430 212 352l90 78v116a12 12 0 0 1-12 12H134a12 12 0 0 1-12-12Z" fill="#2a3252"/>
+  <path d="M104 440 212 346l108 94" stroke="#a3adc9" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="148" y="446" width="42" height="42" rx="6" fill="#ffd08a"/><rect x="148" y="502" width="42" height="34" rx="6" fill="#4a5578"/>
+  <path d="M218 558v-92a8 8 0 0 1 8-8h42a8 8 0 0 1 8 8v92Z" fill="#121729"/><circle cx="264" cy="512" r="4.500" fill="#ffd08a"/></g>
+ <path d="M1150 540a54 54 0 0 1-5-108 78 78 0 0 1 148-20 65 65 0 0 1 3 128Z" fill="#2a3252"/>
+ <path d="M1222 428c5 32 13 40 45 45-32 5-40 13-45 45-5-32-13-40-45-45 32-5 40-13 45-45Z" fill="#ccd2e6"/>
+</svg>
+<div class="mark" style="position:absolute;left:622px;top:356px;width:176px;height:190px">${mark}</div>
+<div class="lab" style="left:92px;width:240px;top:590px">Home Assistant</div>
+<div class="lab" style="left:560px;width:300px;top:590px">This add-on</div>
+<div class="lab" style="left:1090px;width:260px;top:590px">Cloud AI</div>
+<div class="lab" style="left:60px;width:860px;top:648px"><small style="margin:0">Your network</small></div>
+<div class="msg" style="left:476px;top:322px">Is ${r("Noa")} home yet?</div>
+<div class="msg" style="left:948px;top:322px;background:#123">Is ${t(1)} home yet?</div>
+<div class="msg" style="left:476px;top:526px">${r("Noa")} is still out</div>
+<div class="msg" style="left:946px;top:526px;font-size:25px;background:#123">${t(1)} is still out</div>
+</div>`,
+pair:`<div class="art pair"><h1>What the AI <em>actually sees</em></h1><div class="cols">
+<div class="card"><h2>Home Assistant sends</h2>People: ${r("Dana Levi")} is home, ${r("Noa")} is away.<br>Address: ${r("14 Herzl St")}<br>Is ${r("Noa")} home yet?</div>
+<div class="card safe"><h2>The AI provider receives</h2>People: ${t(1)} is home, ${t(2)} is away.<br>Address: ${t(3)}<br>Is ${t(2)} home yet?</div></div>
+<p class="answer">You still hear: “${r("Noa")} isn't home yet.”</p></div>`};
+document.body.innerHTML=scenes[location.hash.slice(1)];
+</script></body></html>

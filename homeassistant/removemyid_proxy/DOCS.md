@@ -7,8 +7,8 @@ data with placeholders before the request leaves your network, and puts the
 real values back into the answer, so Assist still says "Turning on Noa's lamp".
 
 ```
-Home Assistant ──"Is Noa home?"──────▶ proxy ──"Is [PERSON_1] home?"──▶ OpenAI
-Home Assistant ◀──"Noa is home"──────── proxy ◀──"[PERSON_1] is home"── OpenAI
+Home Assistant ──"Is Noa home yet?"──▶ proxy ──"Is [TERM_1] home yet?"──▶ OpenAI
+Home Assistant ◀──"Noa is home"──────── proxy ◀──"[TERM_1] is home"─────── OpenAI
 ```
 
 Nothing is stored. Each request is rewritten in memory and forgotten. Your
@@ -35,6 +35,10 @@ On the **Configuration** tab:
   - everyone's first and last names, including nicknames
   - your street address and town
   - anything else that identifies you: Wi-Fi name, car plates, alarm codes
+
+- **Block attachments:** refuses requests that contain images, audio or files,
+  because these can't be protected. Leave it off if you use AI with camera
+  snapshots.
 
 **Save**, then **Start** the add-on (or **Restart** after changes).
 
@@ -116,6 +120,12 @@ with the real values in it.
   for anything that must never leave the house.
 - Name detection is English-only. Names in other languages are caught only if
   you list them.
-- Images and audio pass through unchanged.
+- Only text is protected. Images (such as camera snapshots), audio, PDFs and
+  other files, and file names, pass through unchanged. The log says
+  `1 attachment sent unprotected` when this happens.
+- Entity IDs use Latin letters. If a device has a Hebrew name, its ID may spell
+  that name in Latin letters. Check the ID under **Settings → Devices &
+  services → Entities**, and add that spelling to the list too.
+- Names inside entity IDs are hidden only if they are on your list.
 - The proxy listens without authentication on your local network. Don't
   forward port 8787 to the internet.

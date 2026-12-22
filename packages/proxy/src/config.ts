@@ -24,6 +24,8 @@ export interface ProxyConfig {
   options: RedactionOptions;
   /** Log per-request counts by category. Never logs values. */
   logStats: boolean;
+  /** Refuse requests that contain files, which can't be pseudonymised. */
+  blockAttachments: boolean;
 }
 
 const list = (value: string | undefined): string[] =>
@@ -75,5 +77,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ProxyConfig {
       [...haList("skip_categories"), ...list(env.SKIP_CATEGORIES)]
     ),
     logStats: (ha.log_stats ?? env.LOG_STATS ?? "true").toString() !== "false",
+    blockAttachments: (ha.block_attachments ?? env.BLOCK_ATTACHMENTS ?? "false").toString() === "true",
   };
 }

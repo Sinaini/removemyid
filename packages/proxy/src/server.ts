@@ -30,7 +30,7 @@ const HOP_BY_HOP = new Set([
   "trailer",
 ]);
 
-const totals = { requests: 0, replaced: 0, byCategory: {} as Record<string, number>, since: new Date().toISOString() };
+const totals = { requests: 0, replaced: 0, attachments: 0, attachmentsBlocked: 0, byCategory: {} as Record<string, number>, since: new Date().toISOString() };
 
 function resolveTarget(url: string, config: ProxyConfig): string {
   const [, first, rest] = /^\/([^/?]+)(.*)$/.exec(url) ?? [];
@@ -47,6 +47,22 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
 function json(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { "content-type": "application/json" });
   res.end(JSON.stringify(body));
+}
+
+/** The part of the log line about files, which leave (or don't) as they are. */
+function attachmentNote(count: number, blocked: boolean): string {
+  return `${count} attachment${count === 1 ? "" : "s"} ${blocked ? "BLOCKED" : "sent unprotected"}`;
+}
+
+function rejectAttachments(res: ServerResponse, count: number) {
+  totals.attachmentsBlocked += count;
+  json(res, 403, {
+    error: {
+      type: "attachments_blocked",
+      message:
+        "RemoveMyID blocked this request because it contains a file or image, which can't be protected. Turn off \"Block attachments\" in the add-on to allow it.",
+    },
+  });
 }
 
 export function createProxy(config: ProxyConfig = loadConfig()) {
@@ -73,9 +89,9 @@ export function createProxy(config: ProxyConfig = loadConfig()) {
       let body: string | Uint8Array | undefined;
       if (req.method !== "GET" && req.method !== "HEAD") {
         const raw = await readBody(req);
-        const isJson = (req.headers["content-type"] ?? "").includes("json");
+        // Whatever the content type says: JSON sent as text/plain needs hiding too.
         let parsed: unknown;
-        if (isJson && raw.length) {
+        if (raw.length) {
           try {
             parsed = JSON.parse(raw.toString("utf8"));
           } catch {
@@ -85,14 +101,24 @@ export function createProxy(config: ProxyConfig = loadConfig()) {
         if (parsed !== undefined) {
           const { body: rewritten, stats } = pseudonymizeRequest(parsed, vault);
           body = JSON.stringify(rewritten);
+          const blocked = config.blockAttachments && stats.attachments > 0;
           totals.requests += 1;
           totals.replaced += stats.replaced;
           for (const [c, n] of Object.entries(stats.byCategory)) totals.byCategory[c] = (totals.byCategory[c] ?? 0) + n;
           if (config.logStats) {
             const parts = Object.entries(stats.byCategory).map(([c, n]) => `${c}=${n}`);
-            console.log(`${req.method} ${url} -> pseudonymised ${stats.replaced}${parts.length ? ` (${parts.join(", ")})` : ""}`);
+            const files = stats.attachments ? `, ${attachmentNote(stats.attachments, blocked)}` : "";
+            console.log(
+              `${req.method} ${url} -> pseudonymised ${stats.replaced}${parts.length ? ` (${parts.join(", ")})` : ""}${files}`
+            );
           }
-        } else {
+          if (blocked) return rejectAttachments(res, stats.attachments);
+          totals.attachments += stats.attachments;
+        } else if (raw.length) {
+          // A file upload or audio for transcription: nothing here is readable.
+          if (config.logStats) console.log(`${req.method} ${url} -> ${attachmentNote(1, config.blockAttachments)}`);
+          if (config.blockAttachments) return rejectAttachments(res, 1);
+          totals.attachments += 1;
           body = new Uint8Array(raw);
         }
       }

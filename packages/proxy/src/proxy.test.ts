@@ -141,6 +141,7 @@ describe("proxy end to end", () => {
       neverRedact: [],
       options: defaultRedactionOptions(),
       logStats: false,
+      blockAttachments: false,
     };
     proxy = createProxy(config);
     await new Promise<void>((r) => proxy.listen(0, "127.0.0.1", r));

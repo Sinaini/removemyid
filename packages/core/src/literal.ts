@@ -16,6 +16,12 @@ export interface LiteralOptions {
   caseSensitive?: boolean;
   /** Default true. Prevents "Al" from matching inside "Alabama". */
   wholeWord?: boolean;
+  /**
+   * Also match when Hebrew prefix letters are attached to the value, as in
+   * "לנועה" (to Noa) or "בהרצל 12" (at Herzl 12). The prefix is not part of
+   * the match, so it stays in the text.
+   */
+  hebrewPrefixes?: boolean;
 }
 
 /**
@@ -44,7 +50,7 @@ export function buildLiteralRegex(
   const trimmed = value.trim();
   if (!trimmed) return null;
 
-  const { caseSensitive = false, wholeWord = true } = options;
+  const { caseSensitive = false, wholeWord = true, hebrewPrefixes = false } = options;
 
   // Collapse internal whitespace to `\s+` so a value typed on one line still
   // matches text that wrapped across two.
@@ -57,7 +63,10 @@ export function buildLiteralRegex(
   if (wholeWord) {
     // Only guard an edge that is actually a word character — otherwise a value
     // like "(555)" would demand a non-word char before "(", which is wrong.
-    if (WORD_CHAR.test(trimmed[0])) source = `(?<![\\p{L}\\p{N}_])${source}`;
+    if (WORD_CHAR.test(trimmed[0])) {
+      const prefix = hebrewPrefixes ? "[ומשהלכב]{0,3}" : "";
+      source = `(?<=(?<![\\p{L}\\p{N}_])${prefix})${source}`;
+    }
     if (WORD_CHAR.test(trimmed[trimmed.length - 1])) {
       source = `${source}(?![\\p{L}\\p{N}_])`;
     }

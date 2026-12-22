@@ -51,6 +51,7 @@ One proxy can serve several providers by path prefix: `/openai`, `/anthropic`,
 | `ONLY_CATEGORIES` |                          | Detect only these categories                              |
 | `SKIP_CATEGORIES` |                          | Detect everything but these                               |
 | `LOG_STATS`       | `true`                   | Log per-request counts by category (never values)         |
+| `BLOCK_ATTACHMENTS` | `false`                | Refuse requests with images, audio or files (not rewritten) |
 
 `GET /healthz` reports liveness; `GET /removemyid/stats` gives running totals.
 

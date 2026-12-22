@@ -17,3 +17,6 @@ configuration:
   log_stats:
     name: Log counts
     description: Log how many items were hidden per request. Values themselves are never logged.
+  block_attachments:
+    name: Block attachments
+    description: Refuse AI requests that contain images, audio or files, because these can't be protected. Leave off if you use AI with camera snapshots.

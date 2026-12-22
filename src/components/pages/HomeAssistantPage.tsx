@@ -146,7 +146,7 @@ const FAQ = [
   },
   {
     q: "What won't it catch?",
-    a: "Name detection is English only, so list names from other languages under “Always hide”. Images and audio pass through unchanged. Anything that must never leave the house belongs in that list.",
+    a: "Name detection is English only, so list names from other languages under “Always hide”. Images, audio and files pass through unchanged, unless you turn on Block attachments. Anything that must never leave the house belongs in that list.",
   },
   {
     q: "What hardware do I need?",

@@ -1,7 +1,7 @@
 import type { PIICategory, PIIMatch, RedactionOptions } from "./types";
 import { CATEGORY_DEFS } from "./registry";
 import { findAllMatches } from "./redact";
-import { findLiteralMatches } from "./literal";
+import { findTermMatches, trimAroundTerms, type TermMatch } from "./terms";
 import { resolveOverlaps } from "./overlap";
 
 /**
@@ -30,6 +30,13 @@ export interface VaultEntry {
   token: string;
   category: PIICategory;
   original: string;
+  /**
+   * How this value is spelled inside identifiers, e.g. "noa" for "Noa" when
+   * `light.noa_lamp` was seen. There the token is written `term_1`, which is
+   * still a valid identifier, and restored to exactly this spelling, so device
+   * commands reach the right entity.
+   */
+  identifier?: string;
 }
 
 export interface VaultSnapshot {
@@ -115,7 +122,8 @@ export function createVault(config: VaultConfig = {}, seed?: VaultSnapshot): Vau
   const alwaysRedact = (config.alwaysRedact ?? []).map((t) => t.trim()).filter(Boolean);
 
   const remember = (entry: VaultEntry) => {
-    byKey.set(keyFor(entry.category, entry.original), entry);
+    const key = keyFor(entry.category, entry.original);
+    if (!byKey.has(key)) byKey.set(key, entry);
     const body = entry.token.slice(1, -1).toUpperCase();
     byBody.set(body, entry);
     const [, prefix, n] = /^(.*)_(\d+)$/.exec(body) ?? [];
@@ -126,13 +134,27 @@ export function createVault(config: VaultConfig = {}, seed?: VaultSnapshot): Vau
     for (const entry of seed.entries) remember(entry);
   }
 
-  const entryFor = (category: PIICategory, text: string): VaultEntry => {
-    const existing = byKey.get(keyFor(category, text));
-    if (existing) return existing;
+  const mint = (category: PIICategory, text: string): VaultEntry => {
     const prefix = prefixFor(category);
     const next = (counters.get(prefix) ?? 0) + 1;
     const entry: VaultEntry = { token: `[${prefix}_${next}]`, category, original: text };
     remember(entry);
+    return entry;
+  };
+
+  const entryFor = (category: PIICategory, text: string): VaultEntry =>
+    byKey.get(keyFor(category, text)) ?? mint(category, text);
+
+  /** The entry for a term found inside an identifier, spelled `spelling` there. */
+  const identifierEntryFor = (term: string, spelling: string): VaultEntry => {
+    const base = entryFor("manual", term);
+    base.identifier ??= spelling;
+    if (base.identifier === spelling) return base;
+    // The same term spelled another way (`NOA_LAMP` after `noa_lamp`) needs
+    // its own token, or one of the two would come back changed.
+    for (const entry of byBody.values()) if (entry.identifier === spelling) return entry;
+    const entry = mint("manual", spelling);
+    entry.identifier = spelling;
     return entry;
   };
 
@@ -143,12 +165,30 @@ export function createVault(config: VaultConfig = {}, seed?: VaultSnapshot): Vau
     .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
     .join("|");
   const tokenRegex = new RegExp(
-    `\\[?(?<![\\p{L}\\p{N}_])((?:${prefixAlternation})_\\d+)(?![\\p{L}\\p{N}_])\\]?`,
+    // A Hebrew prefix may be attached: a model can write "לTERM_1".
+    `\\[?(?:(?<![\\p{L}\\p{N}_])|(?<=\\p{Script=Hebrew}))((?:${prefixAlternation})_\\d+)(?![\\p{L}\\p{N}_])\\]?`,
     "giu"
   );
 
+  const identifierToken = new RegExp(
+    `(\\[?)(?<![\\p{L}\\p{N}])(${TERM_PREFIX}_\\d+)(\\]?)(?=s?(?![\\p{L}\\p{N}]))`,
+    "giu"
+  );
+
+  const restoreIdentifiers = (text: string): string =>
+    text.replace(identifierToken, (whole, open: string, body: string, close: string, at: number) => {
+      const entry = byBody.get(body.toUpperCase());
+      if (entry?.identifier === undefined || !open !== !close) return whole;
+      const inIdentifier =
+        (!open && body === body.toLowerCase()) ||
+        text[at - 1] === "_" ||
+        text[at + whole.length] === "_" ||
+        /[a-z0-9_]\.$/.test(text.slice(Math.max(0, at - 2), at));
+      return inIdentifier ? entry.identifier : whole;
+    });
+
   const restore = (text: string): string =>
-    text.replace(tokenRegex, (whole, body: string) => {
+    restoreIdentifiers(text).replace(tokenRegex, (whole, body: string) => {
       const entry = byBody.get(body.toUpperCase());
       if (!entry) return whole;
       // Only swallow brackets that belong to the token. A lone `]` after an
@@ -161,10 +201,11 @@ export function createVault(config: VaultConfig = {}, seed?: VaultSnapshot): Vau
 
   return {
     pseudonymize(text) {
-      const found: PIIMatch[] = findAllMatches(text, config.options);
-      for (const term of alwaysRedact) found.push(...findLiteralMatches(text, term, "manual"));
+      const detected: PIIMatch[] = findAllMatches(text, config.options);
+      const terms = findTermMatches(text, alwaysRedact, detected);
+      const found: TermMatch[] = [...terms, ...trimAroundTerms(detected, terms, text)];
 
-      const matches = resolveOverlaps(found, text).filter(
+      const matches = (resolveOverlaps(found, text) as TermMatch[]).filter(
         (m) => m.category === "manual" || !neverRedact.has(normaliseTerm(m.text))
       );
 
@@ -173,8 +214,14 @@ export function createVault(config: VaultConfig = {}, seed?: VaultSnapshot): Vau
       const replaced: PseudonymizeResult["replaced"] = [];
       for (const match of matches) {
         if (match.start < cursor) continue;
-        const entry = entryFor(match.category, match.text);
-        out += text.slice(cursor, match.start) + entry.token;
+        // Overlap resolution may have widened the match past the identifier.
+        const isIdentifier =
+          match.identifierOf !== undefined && terms.some((t) => t.start === match.start && t.end === match.end);
+        const entry = isIdentifier
+          ? identifierEntryFor(match.identifierOf!, match.text)
+          : entryFor(match.category, match.text);
+        const token = isIdentifier ? entry.token.slice(1, -1).toLowerCase() : entry.token;
+        out += text.slice(cursor, match.start) + token;
         cursor = match.end;
         replaced.push({ ...entry, start: match.start, end: match.end });
       }
@@ -203,6 +250,10 @@ export function createVault(config: VaultConfig = {}, seed?: VaultSnapshot): Vau
           let cut = pending.length;
           if (tail && tail[0].length > 0 && tail[0].length <= MAX_PENDING) {
             cut = pending.length - tail[0].length;
+          } else if (tail && tail[0].length > MAX_PENDING) {
+            // A long identifier: hold back only a token that may be unfinished.
+            const partial = /(?<![\p{L}\p{N}])t(?:e(?:r(?:m(?:_(?:\d+s?)?)?)?)?)?$/iu.exec(pending);
+            if (partial) cut = partial.index;
           }
           const ready = pending.slice(0, cut);
           pending = pending.slice(cut);
