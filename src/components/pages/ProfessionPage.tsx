@@ -68,13 +68,14 @@ export default function ProfessionPage() {
           Redact a document now
         </Link>
       </div>
-      {profession.slug === "accountants" && (
-        <p className="mt-6 text-sm text-ink-400">
-          Working from PDFs?{" "}
-          <Link to="/redact-bank-statement" className="text-signal-400 hover:text-signal-300">
-            Redact a bank statement before you share it
-          </Link>
-        </p>
+      {profession.related && (
+        <ul className="mt-6 space-y-2 text-sm">
+          {profession.related.map(({ to, label }) => (
+            <li key={to}>
+              <Link to={to} className="text-signal-400 hover:text-signal-300">{label}</Link>
+            </li>
+          ))}
+        </ul>
       )}
 
       <section className="mt-16 rounded-2xl border border-ink-800 p-6 sm:p-8">

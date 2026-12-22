@@ -14,6 +14,6 @@ describe.each(Object.entries(TOOL_PAGES) as [string, ToolPageContent][])("/%s", 
 
   it("is a listed page", () => {
     expect(ROUTES[`/${slug}`]).toBeDefined();
-    expect(ROUTES[page.related.to]).toBeDefined();
+    for (const { to } of page.related) expect(ROUTES[to]).toBeDefined();
   });
 });

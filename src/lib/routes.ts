@@ -30,6 +30,16 @@ export const ROUTES: Record<string, RouteMeta> = {
     description:
       "Hide account numbers, names and addresses on a bank statement before you share it with a landlord or an AI assistant. Free, and the file stays on your device.",
   },
+  "/redact-word-document": {
+    title: "Redact a Word document free, no upload | RemoveMyID",
+    description:
+      "Replace names, contact details and ID numbers in a .docx, including comments, headers and tracked changes. The file stays editable and on your device. Free.",
+  },
+  "/guides/is-it-safe-to-upload-tax-documents-to-chatgpt": {
+    title: "Is it safe to upload tax documents to ChatGPT?",
+    description:
+      "Not until you hide your Social Security number and name. What to remove from a W-2, 1099 or tax return, what to leave, and how long ChatGPT, Claude and Gemini keep it.",
+  },
   "/ai": {
     title: "Use AI without leaking personal data | RemoveMyID",
     description:
