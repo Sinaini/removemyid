@@ -84,6 +84,15 @@ export function resolveOverlaps(
       continue;
     }
 
+    // A labelled number whose first group looks like a phone number, such as
+    // "65 170839 J 003", is one value.
+    if (previous.category === "phone" && match.category === "accountNumber" && previous.start === match.start) {
+      extend(previous, match.end, text);
+      previous.category = "accountNumber";
+      cursor = previous.end;
+      continue;
+    }
+
     // Different categories. Trimming to [cursor, match.end) is only acceptable
     // if the cut lands on a token boundary. Cutting mid-token is precisely the
     // "[REDACTED]67" shape — half a phone number left in the clear — so in that

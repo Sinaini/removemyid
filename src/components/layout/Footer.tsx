@@ -31,6 +31,12 @@ export default function Footer() {
               <Link to="/home-assistant" className="hover:text-ink-50">Home Assistant</Link>
             </>
           )}
+          {lang === "de" && (
+            <>
+              <Link to="/de/pdf-schwaerzen" className="hover:text-ink-50">PDF schwärzen</Link>
+              <Link to="/de/kontoauszug-schwaerzen" className="hover:text-ink-50">Kontoauszug schwärzen</Link>
+            </>
+          )}
           <Link to="/privacy" className="hover:text-ink-50">{t("Privacy")}</Link>
           {lang === "en" && (
             <>
@@ -39,7 +45,7 @@ export default function Footer() {
                   For {p.plural.toLowerCase()}
                 </Link>
               ))}
-              <Link to="/de/redact" lang="de" hrefLang="de" className="hover:text-ink-50">Deutsch</Link>
+              <Link to="/de/pdf-schwaerzen" lang="de" hrefLang="de" className="hover:text-ink-50">Deutsch</Link>
             </>
           )}
         </nav>

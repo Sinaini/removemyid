@@ -66,6 +66,16 @@ export const ROUTES: Record<string, RouteMeta> = {
       { title: `${p.headline} | RemoveMyID`, description: p.metaDescription },
     ])
   ),
+  "/de/pdf-schwaerzen": {
+    title: "PDF schwärzen: kostenlos und ohne Upload | RemoveMyID",
+    description:
+      "Namen, Anschriften und Kennnummern im PDF direkt im Browser schwärzen. Der Text darunter wird entfernt, nicht nur überdeckt. Kostenlos, ohne Anmeldung, auch für Scans.",
+  },
+  "/de/kontoauszug-schwaerzen": {
+    title: "Kontoauszug schwärzen für Jobcenter und Vermieter | RemoveMyID",
+    description:
+      "Was Sie auf Kontoauszügen schwärzen dürfen und was sichtbar bleiben muss, mit kostenlosem Werkzeug. Der Kontoauszug bleibt auf Ihrem Gerät. Ohne Anmeldung.",
+  },
   "/redact": {
     title: "Redact a file | RemoveMyID",
     description: "Choose a file to redact. It never leaves your browser tab.",

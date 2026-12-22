@@ -5,23 +5,26 @@ export type Vars = Record<string, string | number>;
 
 const DICTIONARIES: Record<Exclude<Lang, "en">, Record<string, string>> = { de: DE };
 
-/** Pages of the tool that exist in every language. */
-const TRANSLATED = new Set(["/redact", "/results"]);
+/** Pages that exist in both languages, English first. */
+const PAIRS: readonly [string, string][] = [
+  ["/redact", "/de/redact"],
+  ["/results", "/de/results"],
+  ["/redact-pdf", "/de/pdf-schwaerzen"],
+  ["/redact-bank-statement", "/de/kontoauszug-schwaerzen"],
+];
 
 /** The address decides the language, so the pre-rendered page and the browser always agree. */
 export const langOf = (path: string): Lang => (/^\/de(?:\/|$)/.test(path) ? "de" : "en");
-
-const withoutLang = (path: string) => path.replace(/^\/de(?=\/|$)/, "").replace(/\/+$/, "") || "/";
 
 /** "/redact" is "/de/redact" in German. */
 export const localPath = (lang: Lang, path: string) => (lang === "en" ? path : `/${lang}${path}`);
 
 /** The same page in the other language, or null when it only exists in one. */
 export function otherLanguage(path: string): { lang: Lang; path: string } | null {
-  const page = withoutLang(path);
-  if (!TRANSLATED.has(page)) return null;
-  const lang = langOf(path) === "en" ? "de" : "en";
-  return { lang, path: localPath(lang, page) };
+  const page = path.replace(/\/+$/, "");
+  const pair = PAIRS.find((p) => p.includes(page));
+  if (!pair) return null;
+  return page === pair[0] ? { lang: "de", path: pair[1] } : { lang: "en", path: pair[0] };
 }
 
 const fill = (text: string, vars: Vars) =>

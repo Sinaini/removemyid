@@ -17,6 +17,19 @@ export const DE: Record<string, string> = {
   Close: "Schließen",
   Dialog: "Dialog",
 
+  // Landing pages of the tool
+  "Free · No account · Open source": "Kostenlos · Ohne Konto · Open Source",
+  Keep: "Sichtbar lassen",
+  Hide: "Schwärzen",
+  "How it works": "So funktioniert es",
+  Questions: "Häufige Fragen",
+  "Choose a file": "Datei auswählen",
+  "Using ChatGPT, Claude or Gemini? Hide names in your chats too":
+    "Sie nutzen ChatGPT, Claude oder Gemini? Namen auch in Chats verbergen (Englisch)",
+  Before: "Vorher",
+  After: "Nachher",
+  redacted: "geschwärzt",
+
   // Upload
   "Upload your file": "Datei auswählen",
   "Choose the file you'd like to redact. It never leaves this browser tab.":

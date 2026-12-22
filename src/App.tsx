@@ -9,7 +9,7 @@ import ResultsRoute from "./components/pages/ResultsRoute";
 import { trackPageView, trackEvent } from "./lib/analytics";
 import { useRedactionFunnel } from "./hooks/useRedactionFunnel";
 import { useRouteMeta } from "./hooks/useRouteMeta";
-import { langOf } from "./lib/i18n";
+import { langOf, localPath } from "./lib/i18n";
 import type { RedactionOptions, UploadedFile } from "./types";
 
 const ToolPage = lazy(() => import("./components/pages/ToolPage"));
@@ -48,7 +48,7 @@ function App() {
       funnel.setOptions(options);
       funnel.handleFileSelected(file);
       trackEvent("funnel_started", { source: location.pathname });
-      navigate("/redact");
+      navigate(localPath(langOf(location.pathname), "/redact"));
     };
   });
   const startWithFile = useCallback(
@@ -74,6 +74,8 @@ function App() {
           <Route path="/redact-pdf" element={<ToolPage slug="redact-pdf" onFile={startWithFile} />} />
           <Route path="/redact-bank-statement" element={<ToolPage slug="redact-bank-statement" onFile={startWithFile} />} />
           <Route path="/redact-word-document" element={<ToolPage slug="redact-word-document" onFile={startWithFile} />} />
+          <Route path="/de/pdf-schwaerzen" element={<ToolPage slug="de/pdf-schwaerzen" onFile={startWithFile} />} />
+          <Route path="/de/kontoauszug-schwaerzen" element={<ToolPage slug="de/kontoauszug-schwaerzen" onFile={startWithFile} />} />
           <Route path="/guides/:slug" element={<GuidePage onFile={startWithFile} />} />
           <Route path="/ai" element={<AiPage />} />
           <Route path="/teams" element={<TeamsPage />} />

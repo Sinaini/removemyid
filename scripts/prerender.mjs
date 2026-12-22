@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 const ssr = join(root, "dist-ssr");
 
-const { ROUTES, SITE_URL, canonicalUrl, langOf, metaFor, render } = await import(
+const { ROUTES, SITE_URL, canonicalUrl, langOf, metaFor, otherLanguage, render } = await import(
   pathToFileURL(join(ssr, "entry-server.js")).href
 );
 const template = await readFile(join(dist, "app.html"), "utf8");
@@ -30,10 +30,14 @@ async function page(path) {
   if (!body.includes("<h1")) throw new Error(`prerender: ${path} has no <h1>, so it rendered empty`);
 
   const url = canonicalUrl(path);
+  // Both versions have to name each other and themselves, or Google ignores the tags.
+  const other = otherLanguage(path);
+  const versions = other ? [{ lang: langOf(path), path }, other] : [];
   const tags = noindex
     ? ['<meta name="robots" content="noindex" />']
     : [
         `<link rel="canonical" href="${url}" />`,
+        ...versions.map((v) => `<link rel="alternate" hreflang="${v.lang}" href="${canonicalUrl(v.path)}" />`),
         '<meta property="og:type" content="website" />',
         '<meta property="og:site_name" content="RemoveMyID" />',
         `<meta property="og:title" content="${escape(title)}" />`,

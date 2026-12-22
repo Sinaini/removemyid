@@ -112,6 +112,8 @@ describe("addresses", () => {
   it("links to the same step in the other language", () => {
     expect(otherLanguage("/redact")).toEqual({ lang: "de", path: "/de/redact" });
     expect(otherLanguage("/de/results/")).toEqual({ lang: "en", path: "/results" });
+    expect(otherLanguage("/redact-pdf")).toEqual({ lang: "de", path: "/de/pdf-schwaerzen" });
+    expect(otherLanguage("/de/kontoauszug-schwaerzen")).toEqual({ lang: "en", path: "/redact-bank-statement" });
     expect(otherLanguage("/ai")).toBeNull();
   });
 });

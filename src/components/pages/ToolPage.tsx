@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useCallback } from "react";
 import type { RedactionOptions, UploadedFile } from "../../types";
+import { useI18n } from "../../hooks/useI18n";
 import { TOOL_PAGES, toolOptions, type ToolPageContent, type ToolSlug } from "../../lib/toolPages";
 import BeforeAfter from "../shared/BeforeAfter";
 import Faq from "../shared/Faq";
@@ -16,6 +17,7 @@ interface ToolPageProps {
 }
 
 export default function ToolPage({ slug, onFile }: ToolPageProps) {
+  const { t } = useI18n();
   const page: ToolPageContent = TOOL_PAGES[slug];
   const start = useCallback((file: UploadedFile) => onFile(file, toolOptions(page)), [onFile, page]);
 
@@ -31,7 +33,7 @@ export default function ToolPage({ slug, onFile }: ToolPageProps) {
         </div>
         <div id="tool" className="mx-auto mt-10 max-w-2xl scroll-mt-28">
           <FileDropzone label={page.dropLabel} onFile={start} />
-          <p className="mt-4 text-center text-sm text-ink-400">Free · No account · Open source</p>
+          <p className="mt-4 text-center text-sm text-ink-400">{t("Free · No account · Open source")}</p>
         </div>
       </section>
 
@@ -60,19 +62,29 @@ export default function ToolPage({ slug, onFile }: ToolPageProps) {
               <div key={who} className="grid gap-4 p-6 md:grid-cols-3 md:gap-8">
                 <h3 className="font-semibold text-ink-50">{who}</h3>
                 <p className="text-sm text-ink-300 [text-wrap:pretty]">
-                  <strong className="block font-semibold text-ink-50">Keep</strong> {keep}
+                  <strong className="block font-semibold text-ink-50">{t("Keep")}</strong> {keep}
                 </p>
                 <p className="text-sm text-ink-300 [text-wrap:pretty]">
-                  <strong className="block font-semibold text-ink-50">Hide</strong> {hide}
+                  <strong className="block font-semibold text-ink-50">{t("Hide")}</strong> {hide}
                 </p>
               </div>
             ))}
           </div>
+          {page.readers.sources && (
+            <ul className="mt-6 space-y-2 text-sm">
+              {page.readers.sources.map(({ label, url }) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noreferrer" className="text-signal-400 hover:text-signal-300">{label}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {page.readers.note && <p className="mt-4 text-sm text-ink-400">{page.readers.note}</p>}
         </section>
       )}
 
       <section className="mt-24">
-        <h2 className={HEADING}>How it works</h2>
+        <h2 className={HEADING}>{t("How it works")}</h2>
         <ol className="mt-10 grid gap-8 md:grid-cols-3">
           {page.steps.map(({ title, body }, i) => (
             <li key={title}>
@@ -85,7 +97,7 @@ export default function ToolPage({ slug, onFile }: ToolPageProps) {
       </section>
 
       <section className="mt-24">
-        <h2 className={HEADING}>Questions</h2>
+        <h2 className={HEADING}>{t("Questions")}</h2>
         <Faq items={page.faq} />
       </section>
 
@@ -100,7 +112,7 @@ export default function ToolPage({ slug, onFile }: ToolPageProps) {
           href="#tool"
           className="mt-6 inline-flex items-center gap-2 rounded-lg bg-signal-500 px-5 py-3 text-base font-semibold text-accent-ink transition duration-300 hover:bg-signal-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-400 active:scale-[0.98]"
         >
-          Choose a file <ArrowRight className="h-4 w-4" strokeWidth={2} />
+          {t("Choose a file")} <ArrowRight className="h-4 w-4" strokeWidth={2} />
         </a>
       </section>
 
@@ -112,7 +124,7 @@ export default function ToolPage({ slug, onFile }: ToolPageProps) {
         ))}
         <p>
           <Link to="/ai" className="text-signal-400 hover:text-signal-300">
-            Using ChatGPT, Claude or Gemini? Hide names in your chats too
+            {t("Using ChatGPT, Claude or Gemini? Hide names in your chats too")}
           </Link>
         </p>
       </div>

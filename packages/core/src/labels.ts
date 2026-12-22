@@ -51,6 +51,17 @@ const REFERENCE_RE = new RegExp(
   "gdiu"
 );
 
+/**
+ * German numbers are written in groups, so the value may hold spaces:
+ * "Sozialversicherungsnummer: 65 170839 J 003", "Aktenzeichen 12 C 345/26".
+ * A group belongs to it if it has a digit, or is one letter before a digit.
+ */
+const GERMAN_REFERENCE_RE = new RegExp(
+  `${L}(?:steuer-?id|idnr|(?:persönliche |steuerliche )?identifikationsnummer|(?:steuer|kunden|konto|personal|mitglieds|vertrags|versicherungs|versicherten|sozialversicherungs|rentenversicherungs|krankenversicherungs|patienten|bg-?|bedarfsgemeinschafts|(?:personal)?ausweis|depot|darlehens)-?(?:nummer|nr\\.?)|personalausweis|aktenzeichen)` +
+    `${SP}*:?\\s{0,3}((?=[A-Z/\\-]*\\d|[A-Z]{1,3}${SP}\\d)[A-Z0-9][A-Z0-9/.\\-]*(?:${SP}(?:[A-Z]${SP}(?=\\d)|(?=[A-Z/\\-]*\\d))[A-Z0-9/\\-]*)*)${R}`,
+  "gdiu"
+);
+
 function capture(regex: RegExp, text: string, category: PIICategory, accept?: (value: string) => boolean): PIIMatch[] {
   const matches: PIIMatch[] = [];
   execAll(regex, text, (match) => {
@@ -96,6 +107,7 @@ export function findLabelledValues(text: string): PIIMatch[] {
     ...findTitledHebrewPeople(text),
     ...capture(ADDRESS_RE, text, "place"),
     ...capture(REFERENCE_RE, text, "accountNumber", (v) => (v.match(/\d/g) ?? []).length >= 3),
+    ...capture(GERMAN_REFERENCE_RE, text, "accountNumber", (v) => (v.match(/\d/g) ?? []).length >= 3),
   ];
 }
 

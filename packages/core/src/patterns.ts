@@ -130,6 +130,18 @@ const AGE_YO_RE = /\b(\d{1,3})\s*y\.?o\.?\b/gid;
 // exclusion list so "aged 42 years" still matches.
 const AGE_LABEL_RE =
   /\bage[d]?[:\s]+(\d{1,3})\b(?!\s*(?:days?|weeks?|months?|hours?|minutes?|mins?|secs?|seconds?))/gid;
+// German. "Alter: 40 Jahre", "im Alter von 72 Jahren", "40-jährige", "40 Jahre alt".
+// "Alter" is also "old" and "seit 40 Jahren" a duration, so a bare number of
+// years is never enough. Not `\b`: it doesn't know "ä" is a letter.
+const GERMAN_NOT_AGE = "(?![\\d.,]*\\d|\\s*(?:tage?n?|wochen?|monate?n?|stunden?|minuten?)(?!\\p{L}))";
+const GERMAN_AGE_RES = [
+  new RegExp(`(?<!\\p{L})(?:alter|lebensalter)(?:\\s*\\(jahre\\))?\\s*:\\s*(\\d{1,3})${GERMAN_NOT_AGE}`, "gidu"),
+  new RegExp(`(?<!\\p{L})im\\s+alter\\s+von\\s+(\\d{1,3})${GERMAN_NOT_AGE}`, "gidu"),
+  /(?<![\d.,])(\d{1,3})\s+jahre\s+alt(?!\p{L})/gidu,
+  /(?<![\d.,])(\d{1,3})[\s-]?jährige[rnms]?\s+(?:\p{L}+\s+)?(?:mann|männer|frau|patient|patientin|mieter|mieterin|kläger|klägerin|kind|junge|mädchen|sohn|tochter|schüler|schülerin|mitarbeiter|mitarbeiterin|person)(?!\p{L})/gidu,
+  // "Der 34-Jährige wurde". Case matters: a noun after it could be a warranty.
+  /(?<=(?:[Dd]er|[Dd]ie|[Dd]en|[Dd]em|[Ee]in|[Ee]ine|[Ee]inen|[Ee]inem|[Ee]iner)\s)(\d{1,3})[\s-]?[Jj]ährige[rn]?(?!\p{L})(?=\s*(?:[,.;!?)]|$|\p{Ll}))/gdu,
+];
 
 // Safety net for long digit runs nothing else claims: 9 or more digits,
 // optionally grouped. Deliberately has no checksum, and sits *below*
@@ -255,6 +267,7 @@ export function findAges(text: string): PIIMatch[] {
     ...groupMatchesFor(AGE_YEARS_OLD_RE, text, "age", 1),
     ...groupMatchesFor(AGE_YO_RE, text, "age", 1),
     ...groupMatchesFor(AGE_LABEL_RE, text, "age", 1),
+    ...GERMAN_AGE_RES.flatMap((regex) => groupMatchesFor(regex, text, "age", 1)),
   ];
 }
 
