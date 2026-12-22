@@ -245,7 +245,8 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
     group: "identifier",
     literalMode: "digits",
     suppressible: true,
-    pseudonymKey: digitsKey,
+    // Letters count: two UK numbers can differ only in their prefix.
+    pseudonymKey: (text) => text.replace(/[^A-Za-z0-9]/g, "").toUpperCase(),
   },
   routingNumber: {
     priority: 6,
@@ -345,7 +346,7 @@ export const CATEGORY_DEFS: Record<PIICategory, CategoryDefinition> = {
     group: "financial",
     literalMode: "digits",
     suppressible: true,
-    pseudonymKey: digitsKey,
+    pseudonymKey: (text) => text.replace(/[^A-Za-z0-9]/g, "").toUpperCase(),
   },
   age: {
     priority: 16,

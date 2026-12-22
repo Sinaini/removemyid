@@ -2,6 +2,7 @@ export type SupportedFileType =
   | "text/plain"
   | "text/csv"
   | "application/pdf"
+  | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   | "image/jpeg"
   | "image/png"
   | "image/webp";
@@ -26,10 +27,19 @@ export type {
 } from "@removemyid/core";
 import type {
   ManualSpan,
+  PIIMatch,
   RedactionOptions,
   RedactionResult,
   ReplacementMode,
 } from "@removemyid/core";
+
+/** One stretch of text the detectors read, shown on the review screen. */
+export interface ReviewSection {
+  /** 0 for unpaged formats, otherwise the 1-based page. */
+  page: number;
+  source: "text" | "ocr";
+  text: string;
+}
 
 export interface RedactionRequest {
   requestId: string;
@@ -38,6 +48,7 @@ export interface RedactionRequest {
   excludedIds?: string[];
   replacementMode?: ReplacementMode;
   manualSpans?: ManualSpan[];
+  hints?: PIIMatch[];
 }
 
 export type RedactionResponse =

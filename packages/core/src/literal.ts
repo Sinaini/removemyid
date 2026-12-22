@@ -154,15 +154,18 @@ export function findLiteralMatches(
   const mode = CATEGORY_DEFS[category]?.literalMode ?? "literal";
   const digitsOnly = mode === "digits" && /\d/.test(trimmed) && !/[\p{L}]/u.test(trimmed);
 
-  const regex = digitsOnly
-    ? buildFlexibleDigitRegex(trimmed)
-    : buildLiteralRegex(trimmed, options);
+  // A number too short for flexible matching (an age, the last four digits of a
+  // card) is searched for exactly. Returning nothing here meant that entering
+  // "42" under Ages silently redacted no ages at all.
+  const regex =
+    (digitsOnly ? buildFlexibleDigitRegex(trimmed) : null) ??
+    buildLiteralRegex(trimmed, options);
   if (!regex) return [];
 
   const matches: PIIMatch[] = [];
   for (const match of text.matchAll(regex)) {
     if (match.index === undefined) continue;
-    if (digitsOnly && !isPlausibleGroupedNumber(match[0])) continue;
+    if (digitsOnly && match[0].length > 1 && !isPlausibleGroupedNumber(match[0])) continue;
     matches.push({
       category,
       start: match.index,

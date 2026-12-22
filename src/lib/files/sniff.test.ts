@@ -74,12 +74,17 @@ describe("sniffFile — rejections", () => {
   });
 
   it("rejects a zip container and names the likely format", async () => {
-    const result = await sniff(file("notes.docx", ZIP));
+    const result = await sniff(file("deck.pptx", ZIP));
     expect(result.kind).toBe("rejected");
     if (result.kind === "rejected") {
       expect(result.reason).toBe("zip-unsupported");
-      expect(result.detail).toContain("Word");
+      expect(result.detail).toContain("PowerPoint");
     }
+  });
+
+  it("accepts a Word document", async () => {
+    const result = await sniff(file("notes.docx", ZIP));
+    expect(result.kind === "supported" && result.formatId).toBe("docx");
   });
 
   it("names xlsx specifically too", async () => {

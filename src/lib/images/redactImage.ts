@@ -1,15 +1,17 @@
-import { getOcrWorker } from "./ocrSetup";
-import { flattenWords, ocrBoxesForMatch } from "./ocrText";
+import { recognizeCached } from "./ocrCache";
+import { ocrBoxesForMatch } from "./ocrText";
 import { decodeImage } from "./decodeImage";
 import { encodeCanvas } from "./encodeImage";
 import { createClampedCanvas, releaseCanvas } from "./canvas";
 import { throwIfAborted } from "../pipeline/abort";
 import {
-  findAllMatches,
+  findDocumentMatches,
   summarize,
   excludeMatches,
 } from "@removemyid/core";
 import type {
+  ManualSpan,
+  ReviewSection,
   RedactionOptions,
   RedactionSummary,
   ReplacementMode,
@@ -28,6 +30,7 @@ export interface ProcessedImage {
   /** Extension matching the actual output bytes, without a dot. */
   extension: string;
   warnings: ImageWarning[];
+  review: ReviewSection[];
 }
 
 export interface RedactImageOptions {
@@ -38,6 +41,7 @@ export interface RedactImageOptions {
    * boxes, so there is no text in the file to substitute.
    */
   replacementMode?: ReplacementMode;
+  manualSpans?: readonly ManualSpan[];
 }
 
 /** Mean OCR confidence below this means the recognised text is unreliable. */
@@ -49,7 +53,7 @@ export async function redactImageFile(
   excludedIds?: ReadonlySet<string>,
   runOptions: RedactImageOptions = {}
 ): Promise<ProcessedImage> {
-  const { signal, onProgress, replacementMode: mode = "redacted" } = runOptions;
+  const { signal, onProgress, replacementMode: mode = "redacted", manualSpans } = runOptions;
   const warnings: ImageWarning[] = [];
 
   onProgress?.({ stage: "Reading the image" });
@@ -87,11 +91,8 @@ export async function redactImageFile(
     // OCR runs on the already-scaled canvas, so the word boxes it returns are
     // in output coordinates. Recognising the full-size image and rescaling the
     // boxes afterwards would add a whole class of off-by-scale misplacement.
-    const worker = await getOcrWorker();
-    const { data } = await worker.recognize(canvas, {}, { blocks: true });
+    const { text, words, meanConfidence } = await recognizeCached(file, 0, canvas);
     throwIfAborted(signal);
-
-    const { text, words, meanConfidence } = flattenWords(data);
 
     if (words.length > 0 && meanConfidence < LOW_CONFIDENCE_MEAN) {
       warnings.push({
@@ -100,8 +101,10 @@ export async function redactImageFile(
       });
     }
 
-    const matches = excludeMatches(findAllMatches(text, options), excludedIds);
-    const summary = summarize(matches, { source: "ocr", mode });
+    const all = findDocumentMatches(text, options, manualSpans);
+    // Over all matches, so a kept value stays listed and can be redacted again.
+    const summary = summarize(all, { source: "ocr", mode, excludedIds });
+    const matches = excludeMatches(all, excludedIds, undefined, "ocr");
 
     ctx.fillStyle = "#000000";
     for (const match of matches) {
@@ -125,6 +128,7 @@ export async function redactImageFile(
       summary,
       extension: encoded.extension,
       warnings,
+      review: [{ page: 0, source: "ocr", text }],
     };
   } finally {
     decoded.release();

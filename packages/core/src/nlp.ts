@@ -1,5 +1,9 @@
 import nlp from "compromise";
 import type { PIICategory, PIIMatch } from "./types";
+import { findStreetAddresses } from "./addresses";
+
+/** Runs of text between delimiters, starting at a letter. */
+const PIECE_RE = /(?<![\p{L}\p{N}@_])\p{L}[^,;|"\t\r\n:=<>(){}[\]]*/gu;
 
 interface CompromiseTerm {
   offset: { start: number; length: number };
@@ -20,21 +24,24 @@ function extractMatches(
     if (match.terms.length === 0) continue;
     const first = match.terms[0];
     const last = match.terms[match.terms.length - 1];
-    const start = first.offset.start;
-    let end = last.offset.start + last.offset.length;
+    const spanStart = first.offset.start;
+    const spanEnd = last.offset.start + last.offset.length;
     // compromise splits on whitespace, so in CSV-like text ("Dana Levi,dana@x.com")
     // a term can swallow the delimiter and whatever follows it. That span then
-    // loses the overlap contest to the email and the surname leaks. Clip at
-    // the first character that can't be part of a name or place.
-    const body = /^[\p{L}\p{M}'’.\- ]*[\p{L}\p{M}]/u.exec(text.slice(start, end));
-    if (!body) continue;
-    end = start + body[0].length;
-    results.push({
-      category,
-      start,
-      end,
-      text: text.slice(start, end),
-    });
+    // loses the overlap contest to the email and the surname leaks. So split
+    // at delimiters and line breaks, and clip each piece at the first character
+    // that can't be part of a name or place. Every piece is kept: clipping to
+    // the first one alone left the surname behind when a name wrapped across
+    // two lines or two columns.
+    for (const piece of text.slice(spanStart, spanEnd).matchAll(PIECE_RE)) {
+      const body = /^[\p{L}\p{M}'’.\- ]*[\p{L}\p{M}]/u.exec(piece[0]);
+      if (!body) continue;
+      const rest = piece[0].slice(body[0].length);
+      // Later pieces are a weaker guess, so "x" in "Levi, x@y.com" is not one.
+      if (piece.index > 0 && (body[0].length < 2 || /^[\p{N}@_/\\]/u.test(rest))) continue;
+      const start = spanStart + piece.index;
+      results.push({ category, start, end: start + body[0].length, text: body[0] });
+    }
   }
 
   return results;
@@ -52,7 +59,7 @@ function padDelimiters(text: string): { padded: string; toOriginal: number[] } {
   for (let i = 0; i < text.length; i++) {
     padded += text[i];
     toOriginal.push(i);
-    if (/[,;|\t]/.test(text[i]) && i + 1 < text.length && !/\s/.test(text[i + 1])) {
+    if (/[,;|\t":=<>(){}[\]]/.test(text[i]) && i + 1 < text.length && !/\s/.test(text[i + 1])) {
       padded += " ";
       toOriginal.push(i + 1);
     }
@@ -77,5 +84,8 @@ export function findPeople(text: string): PIIMatch[] {
 }
 
 export function findPlaces(text: string): PIIMatch[] {
-  return run(text, (doc) => doc.places().json({ offset: true }) as CompromiseMatch[], "place");
+  return [
+    ...findStreetAddresses(text),
+    ...run(text, (doc) => doc.places().json({ offset: true }) as CompromiseMatch[], "place"),
+  ];
 }

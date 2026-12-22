@@ -18,9 +18,9 @@ export interface TextMeasurer {
 }
 
 /** Fraction of the em the box extends above the baseline (over cap height). */
-const ASCENT_RATIO = 0.88;
+export const ASCENT_RATIO = 0.88;
 /** And below it, for descenders. */
-const DESCENT_RATIO = 0.26;
+export const DESCENT_RATIO = 0.26;
 /** Horizontal padding as a fraction of the em, so it scales with text size. */
 const HORIZONTAL_PAD_RATIO = 0.12;
 
@@ -81,8 +81,8 @@ export function quadsForMatch(
     // rather than over it. Hebrew is a supported language here, so silently
     // mis-placing those boxes was a real leak. Whole-run coverage is coarser but
     // correct, and over-covering is the safe failure mode.
-    const wholeItem = item.rtl;
-    if (wholeItem) usedWholeRun = true;
+    const wholeItem = item.rtl || item.whole === true;
+    if (item.rtl) usedWholeRun = true;
 
     const charStart = wholeItem ? 0 : Math.max(item.start, match.start) - item.start;
     const charEnd = wholeItem

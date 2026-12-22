@@ -6,6 +6,7 @@ import type {
   RedactionResult,
   ReplacementMode,
   ManualSpan,
+  PIIMatch,
 } from "../types";
 import { generateId } from "../lib/id";
 import { CancelledError } from "../lib/pipeline/abort";
@@ -72,7 +73,8 @@ export function useRedactionWorker() {
       options?: RedactionOptions,
       excludedIds?: string[],
       replacementMode?: ReplacementMode,
-      manualSpans?: readonly ManualSpan[]
+      manualSpans?: readonly ManualSpan[],
+      hints?: PIIMatch[]
     ): Promise<RedactionResult> => {
       return new Promise((resolve, reject) => {
         const worker = workerRef.current;
@@ -91,6 +93,7 @@ export function useRedactionWorker() {
           excludedIds,
           replacementMode,
           manualSpans: manualSpans ? [...manualSpans] : undefined,
+          hints,
         };
         worker.postMessage(request);
       });

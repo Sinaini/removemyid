@@ -11,6 +11,8 @@ interface RedactionSummaryPanelProps {
    * silently handing over a mismatched file.
    */
   staleOutput?: boolean;
+  /** False when a browser can't display the format. */
+  canPreview?: boolean;
   onDownload: () => void;
   onPreview: () => void;
   onReset: () => void;
@@ -30,6 +32,7 @@ export default function RedactionSummaryPanel({
   summary,
   isUpdating,
   staleOutput = false,
+  canPreview = true,
   onDownload,
   onPreview,
   onReset,
@@ -37,8 +40,9 @@ export default function RedactionSummaryPanel({
   onRetry,
 }: RedactionSummaryPanelProps) {
   const actionsDisabled = isUpdating || staleOutput;
-  const grouped = groupItems(summary.items.filter((item) => !item.kept));
-  const keptItems = summary.items.filter((item) => item.kept);
+  const listed = summary.items.filter((item) => !item.duplicate);
+  const grouped = groupItems(listed.filter((item) => !item.kept));
+  const keptItems = listed.filter((item) => item.kept);
   const categories = CATEGORY_ORDER.filter((category) => summary.counts[category] > 0);
 
   return (
@@ -164,15 +168,17 @@ export default function RedactionSummaryPanel({
         )}
 
         <div className="mt-6 space-y-2">
-          <button
-            type="button"
-            onClick={onPreview}
-            disabled={actionsDisabled}
-            className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-ink-300 transition hover:bg-ink-800 hover:text-ink-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Eye className="h-4 w-4" strokeWidth={2} />
-            Preview
-          </button>
+          {canPreview && (
+            <button
+              type="button"
+              onClick={onPreview}
+              disabled={actionsDisabled}
+              className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-ink-300 transition hover:bg-ink-800 hover:text-ink-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Eye className="h-4 w-4" strokeWidth={2} />
+              Preview
+            </button>
+          )}
           <button
             type="button"
             onClick={onDownload}

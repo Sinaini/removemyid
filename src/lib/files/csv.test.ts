@@ -71,14 +71,14 @@ describe("parseCsv", () => {
 describe("csvTextView", () => {
   it("joins cells so the detectors see word boundaries, not delimiters", () => {
     const doc = parseCsv("Jane,Doe\nJohn,Roe");
-    expect(csvTextView(doc).text).toBe("Jane Doe\nJohn Roe");
+    expect(csvTextView(doc).text).toBe("Jane\tDoe\nJohn\tRoe");
   });
 
   it("never maps a match offset onto a delimiter or a quote", () => {
     const doc = parseCsv('"Smith, John",jane@acme.com');
     const view = csvTextView(doc);
     // The whole view is field values only.
-    expect(view.text).toBe("Smith, John jane@acme.com");
+    expect(view.text).toBe("Smith, John\tjane@acme.com");
     // Offset of the joining space maps to no cell at all.
     expect(viewRangeToSource(view, 11, 12)).toEqual([]);
   });

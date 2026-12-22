@@ -31,7 +31,7 @@ export default function UploadPage({ onBack, onContinue }: UploadPageProps) {
         setError(
           reason.code === "file-too-large"
             ? "That file is larger than 25 MB. Try a smaller file."
-            : "Unsupported file type. Please upload a text, CSV, JSON, Markdown, HTML, PDF, or image file."
+            : "Unsupported file type. Please upload a text, CSV, JSON, Markdown, HTML, PDF, Word (.docx), or image file."
         );
         setUploadedFile(null);
         return;
@@ -61,6 +61,7 @@ export default function UploadPage({ onBack, onContinue }: UploadPageProps) {
       "text/markdown": [".md", ".markdown"],
       "text/html": [".html", ".htm"],
       "application/pdf": [".pdf"],
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
       "image/jpeg": [".jpg", ".jpeg"],
       "image/png": [".png"],
       "image/webp": [".webp"],
@@ -99,7 +100,7 @@ export default function UploadPage({ onBack, onContinue }: UploadPageProps) {
               : "Drag & drop a file, or click to browse"}
           </p>
           <p className="mt-1 text-sm text-ink-400">
-            Supports .txt, .csv, .json, .md, .html, .pdf, .jpg, .png and .webp —
+            Supports .txt, .csv, .json, .md, .html, .pdf, .docx, .jpg, .png and .webp —
             up to 25 MB
           </p>
         </div>

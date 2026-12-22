@@ -75,7 +75,7 @@ export function flattenWords(page: Tesseract.Page): OcrText {
 // path's character-precise boxes, but over-covering by a word is the safe
 // failure mode for a redaction tool.
 export function ocrBoxesForMatch(
-  match: PIIMatch,
+  match: Pick<PIIMatch, "start" | "end">,
   words: readonly OcrWord[]
 ): Tesseract.Bbox[] {
   return words

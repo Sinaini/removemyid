@@ -1,5 +1,5 @@
 import { AlertCircle, Loader2, Star } from "lucide-react";
-import type { ManualSpan, RedactionSummary, ReplacementMode } from "../../types";
+import type { ManualSpan, RedactionSummary, ReplacementMode, ReviewSection } from "../../types";
 import StepLayout from "../layout/StepLayout";
 import RedactionSummaryPanel from "../landing/RedactionSummaryPanel";
 import FeedbackButton from "../shared/FeedbackButton";
@@ -8,7 +8,7 @@ import WarningPanel from "../shared/WarningPanel";
 import ReplacementModePicker from "../shared/ReplacementModePicker";
 import ReviewPanel from "../review/ReviewPanel";
 import { trackEvent } from "../../lib/analytics";
-import type { RedactionWarning } from "../../hooks/useRedactionFunnel";
+import type { RedactionProgress, RedactionWarning } from "../../hooks/useRedactionFunnel";
 
 interface ResultsPageProps {
   isProcessing: boolean;
@@ -21,7 +21,10 @@ interface ResultsPageProps {
   replacementMode: ReplacementMode;
   isRasterOutput: boolean;
   onReplacementModeChange: (mode: ReplacementMode) => void;
-  reviewText: string | null;
+  review: readonly ReviewSection[];
+  progress: RedactionProgress | null;
+  canPreview: boolean;
+  onCancel: () => void;
   manualSpans: readonly ManualSpan[];
   onAddManual: (span: Omit<ManualSpan, "id">) => void;
   onRemoveManual: (id: string) => void;
@@ -44,7 +47,10 @@ export default function ResultsPage({
   replacementMode,
   isRasterOutput,
   onReplacementModeChange,
-  reviewText,
+  review,
+  progress,
+  canPreview,
+  onCancel,
   manualSpans,
   onAddManual,
   onRemoveManual,
@@ -60,7 +66,27 @@ export default function ResultsPage({
       {isProcessing && (
         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-ink-800 bg-ink-900/40 px-6 py-16 text-center">
           <Loader2 className="h-6 w-6 animate-spin text-signal-400" strokeWidth={2} />
-          <p className="text-sm text-ink-300">Redacting your file…</p>
+          <p role="status" className="text-sm text-ink-300">
+            {progress ? progress.stage : "Redacting your file"}
+            {progress?.total && progress.total > 1
+              ? ` (${progress.current} of ${progress.total})`
+              : "…"}
+          </p>
+          {progress?.total && progress.total > 1 && (
+            <progress
+              value={(progress.current ?? 1) - 1}
+              max={progress.total}
+              aria-label="Pages finished"
+              className="h-1.5 w-48 accent-signal-500"
+            />
+          )}
+          <button
+            type="button"
+            onClick={onCancel}
+            className="mt-2 rounded-lg border border-ink-700 px-4 py-2 text-sm font-medium text-ink-300 transition hover:bg-ink-800 hover:text-ink-50"
+          >
+            Cancel
+          </button>
         </div>
       )}
 
@@ -103,6 +129,7 @@ export default function ResultsPage({
             summary={summary}
             isUpdating={isUpdating}
             staleOutput={staleOutput}
+            canPreview={canPreview}
             onDownload={onDownload}
             onPreview={onPreview}
             onReset={onStartOver}
@@ -110,9 +137,9 @@ export default function ResultsPage({
             onRetry={onRetry}
           />
 
-          {reviewText !== null && (
+          {review.some((section) => section.text.trim()) && (
             <ReviewPanel
-              text={reviewText}
+              sections={review}
               summary={summary}
               manualSpans={manualSpans}
               isUpdating={isUpdating}

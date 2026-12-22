@@ -51,6 +51,10 @@ export interface PIIMatch {
 
 export interface RedactedItem {
   id: string;
+  /** The 1-based page, for paged documents. */
+  page?: number;
+  /** Which reading of the page the offsets refer to. */
+  source?: "text" | "ocr";
   category: PIICategory;
   text: string;
   start: number;
@@ -73,6 +77,12 @@ export interface RedactedItem {
    * redacted.
    */
   kept?: boolean;
+  /**
+   * A second reading of a value already listed, on a page read both from its
+   * text layer and by OCR. It shares the first one's `id`, so keeping one keeps
+   * both, and is left out of the counts and the results list.
+   */
+  duplicate?: boolean;
 }
 
 /**

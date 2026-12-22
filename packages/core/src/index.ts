@@ -3,6 +3,7 @@ export type * from "./types";
 export {
   matchId,
   findAllMatches,
+  findDocumentMatches,
   emptySummary,
   summarize,
   excludeMatches,
@@ -75,6 +76,8 @@ export {
   findPostalCodes,
 } from "./identifiers";
 
+export { findLabelledValues, hintForField, type FieldHint } from "./labels";
+export { findStreetAddresses } from "./addresses";
 export { findPeople, findPlaces } from "./nlp";
 
 export {

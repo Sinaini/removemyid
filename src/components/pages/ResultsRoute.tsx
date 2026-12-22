@@ -25,7 +25,10 @@ export default function ResultsRoute({ funnel }: ResultsRouteProps) {
       replacementMode={funnel.replacementMode}
       isRasterOutput={funnel.isRasterOutput}
       onReplacementModeChange={funnel.setReplacementMode}
-      reviewText={funnel.reviewText}
+      review={funnel.review}
+      progress={funnel.progress}
+      canPreview={funnel.canPreview}
+      onCancel={funnel.handleCancel}
       manualSpans={funnel.manualSpans}
       onAddManual={funnel.handleAddManual}
       onRemoveManual={funnel.handleRemoveManual}
@@ -36,7 +39,7 @@ export default function ResultsRoute({ funnel }: ResultsRouteProps) {
         funnel.resetFunnel();
         navigate("/");
       }}
-      onBack={() => navigate("/redact")}
+      onBack={() => (funnel.isProcessing ? funnel.handleCancel() : navigate("/redact"))}
       onRemoveItem={funnel.handleToggleItem}
     />
   );

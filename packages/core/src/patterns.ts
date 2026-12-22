@@ -49,7 +49,11 @@ function groupMatchesFor(
   return matches;
 }
 
-const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+// Accented Latin letters are allowed in the local part ("josé@"): stopping at
+// the accent left "josé.garcí" in the output. Other scripts are not, because
+// they are usually the sentence around the address ("לdana@x.com").
+const EMAIL_RE =
+  /[\p{Script=Latin}\p{M}0-9._%+-]+@(?:[\p{L}\p{M}0-9-]+\.)+[a-zA-Z]{2,}/gu;
 
 // Deliberately permissive: an optional leading "+" country code, then 1-5
 // digit groups (2-4 digits each), validated by overall digit count (7-15, the
@@ -67,20 +71,20 @@ const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 // parens around each group — enough for "+1 (415) 555-2671" to match in full,
 // while "12  34" (two spaces, i.e. adjacent table columns) is left alone.
 const PHONE_CANDIDATE_RE =
-  /(?<![\p{L}\p{N}])\+?\(?\d{1,4}\)?(?:[ .\-\u00A0]?\(?\d{2,4}\)?){1,5}(?![\p{L}\p{N}])/gu;
+  /(?<![\p{L}\p{N}])\+?\(?\d{1,4}\)?(?:[ .\-\u00A0\u2010-\u2015]?\(?\d{2,4}\)?){1,5}(?![\p{L}\p{N}])/gu;
 
 // 13-19 digits, optionally grouped by spaces or dashes (e.g. 4111 1111 1111 1111).
 // The separator sits strictly *between* digits: the previous form,
 // `(?:\d[ -]?){13,19}`, allowed a trailing one, so "Card 4111 1111 1111 1111 exp"
 // matched with the trailing space included and rendered as "Card [REDACTED]exp"
 // — and in the PDF path the black box was a space too wide.
-const CREDIT_CARD_RE = /\b\d(?:[ -]?\d){12,18}\b/g;
+const CREDIT_CARD_RE = /\b\d(?:[ \u00A0\u2010-\u2015-]?\d){12,18}\b/g;
 
 // Area 000/666/900-999, group 00, and serial 0000 are never issued, so
 // rejecting them removes a large class of false positives on placeholder and
 // test data. The backreference forces a consistent separator, so "123-45 6789"
 // is not treated as an SSN.
-const SSN_RE = /(?<!\d)(?!000|666|9\d\d)\d{3}([ -])(?!00)\d{2}\1(?!0000)\d{4}(?!\d)/g;
+const SSN_RE = /(?<!\d)(?!000|666|9\d\d)\d{3}([ \u00A0\u2010-\u2015-])(?!00)\d{2}\1(?!0000)\d{4}(?!\d)/g;
 
 // A bare 9-digit run is genuinely ambiguous (national ID, account number,
 // order number), so it is only read as an SSN when the surrounding text says
@@ -93,6 +97,21 @@ const MONTH_NAMES =
 
 const DATE_NUMERIC_RE = /\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b/g;
 const DATE_ISO_RE = /\b\d{4}-\d{2}-\d{2}\b/g;
+// Slashes only: "2024.12.1" is a version number more often than a date.
+const DATE_YMD_RE = /\b(?:19|20)\d{2}\/(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\b/g;
+
+// French, German and Spanish months need a year, because "5 mars" or "5 mai"
+// is not specific enough on its own.
+const FOREIGN_MONTHS =
+  "janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|" +
+  "januar|februar|märz|april|juni|juli|august|september|oktober|november|dezember|" +
+  "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre";
+const DATE_FOREIGN_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}])\\d{1,2}(?:\\.|er|º)?\\s+(?:de\\s+)?(?:${FOREIGN_MONTHS})\\.?,?\\s+(?:del?\\s+)?\\d{4}(?!\\d)`,
+  "giu"
+);
+const DATE_HEBREW_RE =
+  /(?<!\d)\d{1,2}\s+ב?(?:ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)(?:,?\s+\d{4})?(?![\p{L}\p{N}])/gu;
 // The year is optional: a clinical note saying "born January 5" or "admitted
 // 5 March" is still a date of birth, and requiring a year missed all of them.
 const DATE_MONTH_DAY_RE = new RegExp(
@@ -122,7 +141,7 @@ const AGE_LABEL_RE =
 // The trade-off is real and intentional: it also matches long invoice,
 // tracking and epoch-millisecond numbers. Over-redacting one of those is a
 // far better failure than leaking a card number.
-const LONG_NUMBER_RE = /(?<!\d)\d(?:[ -]?\d){8,}(?!\d)/g;
+const LONG_NUMBER_RE = /(?<!\d)\d(?:[ \u00A0\u2010-\u2015-]?\d){8,}(?!\d)/g;
 
 function luhnCheck(digits: string): boolean {
   let sum = 0;
@@ -161,6 +180,9 @@ export function findEmails(text: string): PIIMatch[] {
 const ISO_DATE_SHAPE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC_DATE_SHAPE_RE = /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/;
 
+/** "2023-2024" is a school year or a season, not a phone number. */
+const YEAR_RANGE_RE = /^(?:19|20)\d{2}[ \-\u2010-\u2015](?:19|20)\d{2}$/;
+
 const count = (s: string, ch: string) => s.split(ch).length - 1;
 
 /**
@@ -193,6 +215,7 @@ function findPhoneCandidates(text: string): PIIMatch[] {
     // even when the Dates category is switched off.
     if (ISO_DATE_SHAPE_RE.test(match[0])) return false;
     if (NUMERIC_DATE_SHAPE_RE.test(match[0])) return false;
+    if (YEAR_RANGE_RE.test(match[0])) return false;
     // "1 2 3 4 5 6 7" is a list, not a phone number.
     if (maxDigitRun(match[0]) < 2) return false;
 
@@ -203,7 +226,7 @@ function findPhoneCandidates(text: string): PIIMatch[] {
 
 export function findCreditCards(text: string): PIIMatch[] {
   return matchesFor(CREDIT_CARD_RE, text, "creditCard", (match) => {
-    const digits = match[0].replace(/[ -]/g, "");
+    const digits = match[0].replace(/\D/g, "");
     return digits.length >= 13 && digits.length <= 19 && luhnCheck(digits);
   });
 }
@@ -218,6 +241,9 @@ export function findSSNs(text: string): PIIMatch[] {
 export function findDates(text: string): PIIMatch[] {
   return [
     ...matchesFor(DATE_ISO_RE, text, "date"),
+    ...matchesFor(DATE_YMD_RE, text, "date"),
+    ...matchesFor(DATE_FOREIGN_RE, text, "date"),
+    ...matchesFor(DATE_HEBREW_RE, text, "date"),
     ...matchesFor(DATE_NUMERIC_RE, text, "date"),
     ...matchesFor(DATE_MONTH_DAY_RE, text, "date"),
     ...matchesFor(DATE_DAY_MONTH_RE, text, "date"),

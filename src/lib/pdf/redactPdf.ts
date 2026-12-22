@@ -6,18 +6,21 @@ import { assessTextLayer, shouldOcr } from "./textDensity";
 import { fillQuad } from "./geometry";
 import { canvasMeasurer, quadsForMatch } from "./boxes";
 import { encodePage, pickEncoding } from "./encodePage";
-import { getOcrWorker } from "../images/ocrSetup";
-import { flattenWords, ocrBoxesForMatch } from "../images/ocrText";
+import { recognizeCached } from "../images/ocrCache";
+import { ocrBoxesForMatch } from "../images/ocrText";
+import { readFormFields } from "./formFields";
+import { hintsFromFields } from "../pipeline/fragments";
 import { createClampedCanvas, releaseCanvas } from "../images/canvas";
 import { throwIfAborted } from "../pipeline/abort";
 import {
-  findAllMatches,
+  findDocumentMatches,
   createRedactionContext,
   mergeSummaries,
-  excludeMatches,
 } from "@removemyid/core";
 import type {
-  PIIMatch,
+  ManualSpan,
+  RedactedItem,
+  ReviewSection,
   RedactionOptions,
   RedactionSummary,
   ReplacementMode,
@@ -41,6 +44,8 @@ export interface ProcessedPdf {
   blob: Blob;
   summary: RedactionSummary;
   warnings: PdfWarning[];
+  /** The text read from each page, for the review screen. */
+  review: ReviewSection[];
 }
 
 export interface RedactPdfOptions {
@@ -53,6 +58,7 @@ export interface RedactPdfOptions {
    * rather than letting the setting look like it did nothing.
    */
   replacementMode?: ReplacementMode;
+  manualSpans?: readonly ManualSpan[];
 }
 
 /**
@@ -70,7 +76,7 @@ export async function redactPdfFile(
   excludedIds?: ReadonlySet<string>,
   runOptions: RedactPdfOptions = {}
 ): Promise<ProcessedPdf> {
-  const { signal, onProgress, replacementMode = "redacted" } = runOptions;
+  const { signal, onProgress, replacementMode = "redacted", manualSpans } = runOptions;
 
   // Created once for the whole document, before the page loop, so a pseudonym
   // means the same person on page 1 and page 9.
@@ -84,9 +90,16 @@ export async function redactPdfFile(
   signal?.addEventListener("abort", onAbort, { once: true });
 
   const warnings: PdfWarning[] = [];
+  const review: ReviewSection[] = [];
 
   try {
-    const pdf = await loadingTask.promise;
+    const pdf = await loadingTask.promise.catch((error: unknown) => {
+      throwIfAborted(signal);
+      if (error instanceof Error && error.name === "PasswordException") {
+        throw new Error("That PDF is password-protected. Save a copy without the password and try again.");
+      }
+      throw error;
+    });
     const outDoc = await PdfLibDocument.create();
     const pageSummaries: RedactionSummary[] = [];
 
@@ -109,7 +122,11 @@ export async function redactPdfFile(
         const scale = RENDER_SCALE * clamped.scale;
         const viewport = page.getViewport({ scale });
 
-        const { text, items, styles } = await extractPageText(page, viewport);
+        const pageText = await extractPageText(page, viewport);
+        const { styles } = pageText;
+        const form = await readFormFields(page, viewport, pageText.text.length);
+        const text = pageText.text + form.text;
+        const items = [...pageText.items, ...form.items];
         throwIfAborted(signal);
 
         // "print" intent avoids pdf.js's interactive rendering path, which can
@@ -129,33 +146,57 @@ export async function redactPdfFile(
         }
         throwIfAborted(signal);
 
+        const density = assessTextLayer(pageText.items, viewport);
+
+        // OCR runs *in addition to* the text layer, not only when it is empty: a
+        // scan carrying one stamped header used to skip OCR entirely and go out
+        // unredacted. It runs before any box is drawn, because its result is
+        // cached and must not depend on what was redacted this time.
+        let ocr = null;
+        if (shouldOcr(density)) {
+          onProgress?.({
+            stage: "Reading page with text recognition",
+            current: pageNum,
+            total: pdf.numPages,
+          });
+          ocr = await recognizeCached(file, pageNum, canvas);
+          throwIfAborted(signal);
+          warnings.push({
+            code: "scanned-page",
+            page: pageNum,
+            detail:
+              "Some pages had little or no selectable text, so they were read with OCR. OCR can miss text that is blurry, handwritten or heavily styled — check the result.",
+          });
+        }
+
         ctx.fillStyle = "#000000";
         const measurer = canvasMeasurer(ctx);
 
-        const density = assessTextLayer(items, viewport);
+        // Items the text layer reported, by value, so the OCR pass can tell which
+        // of its findings are genuinely new.
+        const reported = new Map<string, RedactedItem[]>();
 
-        // Text-layer matches. Retained so the OCR pass below can tell which of
-        // its findings are genuinely new.
-        let pageTextMatches: PIIMatch[] = [];
         if (items.length > 0) {
-          const matches = excludeMatches(
-            findAllMatches(text, options),
-            excludedIds,
+          review.push({ page: pageNum, source: "text", text });
+          const matches = findDocumentMatches(
+            text,
+            options,
+            manualSpans,
             pageNum,
-            "text"
+            hintsFromFields(form.fields, text)
           );
-          pageTextMatches = matches;
-          context.register(matches);
-          pageSummaries.push(context.summarize(matches, pageNum, "text"));
+          // Summarised over every match, kept ones included, so that keeping a
+          // value can be undone.
+          const summary = context.summarize(matches, pageNum, "text", excludedIds);
+          pageSummaries.push(summary);
 
           let anyWholeRun = false;
-          for (const match of matches) {
-            const { quads, usedWholeRun } = quadsForMatch(
-              measurer,
-              match,
-              items,
-              styles
-            );
+          for (const item of summary.items) {
+            const key = reportKey(item.category, item.text);
+            reported.set(key, [...(reported.get(key) ?? []), item]);
+            if (item.kept) continue;
+
+            const { quads, usedWholeRun } = quadsForMatch(measurer, item, items, styles);
             if (usedWholeRun) anyWholeRun = true;
             for (const quad of quads) fillQuad(ctx, quad);
           }
@@ -169,58 +210,38 @@ export async function redactPdfFile(
           }
         }
 
-        // OCR matches, run *in addition to* the text layer rather than only when
-        // the text layer is empty. The old `items.length === 0` gate meant a
-        // scanned page carrying a single stamped header skipped OCR entirely and
-        // the whole page went unredacted.
-        if (shouldOcr(density)) {
-          throwIfAborted(signal);
-          onProgress?.({
-            stage: `Reading page ${pageNum} with OCR`,
-            current: pageNum,
-            total: pdf.numPages,
-          });
+        if (ocr) {
+          review.push({ page: pageNum, source: "ocr", text: ocr.text });
+          const matches = findDocumentMatches(ocr.text, options, manualSpans, pageNum);
 
-          const worker = await getOcrWorker();
-          const { data } = await worker.recognize(canvas, {}, { blocks: true });
-          throwIfAborted(signal);
-
-          const { text: ocrText, words } = flattenWords(data);
-          const matches = excludeMatches(
-            findAllMatches(ocrText, options),
-            excludedIds,
-            pageNum,
-            "ocr"
-          );
-
-          // Every OCR match gets a box — over-covering is the safe direction, and
-          // the two passes read different coordinate spaces so there is no
-          // reliable way to know a text-layer box already covered this glyph.
+          // The same visible value must not be listed twice just because both
+          // passes found it, or the counts are inflated.
+          const isNovel = (m: { category: string; text: string }) =>
+            !reported.has(reportKey(m.category, m.text));
+          const summary = context.summarize(matches.filter(isNovel), pageNum, "ocr", excludedIds);
           for (const match of matches) {
-            for (const box of ocrBoxesForMatch(match, words)) {
+            const twins = reported.get(reportKey(match.category, match.text));
+            if (!twins) continue;
+            summary.items.push({
+              ...twins[0],
+              start: match.start,
+              end: match.end,
+              source: "ocr",
+              duplicate: true,
+              kept: twins.every((twin) => twin.kept),
+            });
+          }
+          pageSummaries.push(summary);
+
+          // Every OCR match still gets a box. Over-covering is the safe
+          // direction, and there is no reliable way to know that a text-layer
+          // box already covers this glyph.
+          for (const item of summary.items) {
+            if (item.kept) continue;
+            for (const box of ocrBoxesForMatch(item, ocr.words)) {
               ctx.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
             }
           }
-
-          // The *summary*, though, must not list the same visible value twice
-          // just because both passes found it — that inflates the counts and
-          // makes the results list look broken. Report only what OCR found that
-          // the text layer did not.
-          const alreadyReported = new Set(
-            pageTextMatches.map((m) => reportKey(m.category, m.text))
-          );
-          const novel = matches.filter(
-            (m) => !alreadyReported.has(reportKey(m.category, m.text))
-          );
-          context.register(novel);
-          pageSummaries.push(context.summarize(novel, pageNum, "ocr"));
-
-          warnings.push({
-            code: "scanned-page",
-            page: pageNum,
-            detail:
-              "Some pages had little or no selectable text, so they were read with OCR. OCR can miss text that is blurry, handwritten or heavily styled — check the result.",
-          });
         }
 
         const encoding = await encodePage(canvas, pickEncoding(canvas, density.looksScanned));
@@ -258,8 +279,10 @@ export async function redactPdfFile(
       });
     }
 
-    return { blob, summary: mergeSummaries(pageSummaries), warnings };
+    return { blob, summary: mergeSummaries(pageSummaries), warnings, review };
   } finally {
     signal?.removeEventListener("abort", onAbort);
+    // Each run parses the file again, so its worker has to be shut down.
+    void loadingTask.destroy();
   }
 }

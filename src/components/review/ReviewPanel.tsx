@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Highlighter, Info, X } from "lucide-react";
-import type { ManualSpan, RedactionSummary } from "../../types";
-import { CATEGORY_DEFS, type CategoryGroup } from "@removemyid/core";
+import type { ManualSpan, RedactionSummary, ReviewSection } from "../../types";
+import { CATEGORY_DEFS, findLiteralMatches, type CategoryGroup } from "@removemyid/core";
 import { buildSegments } from "../../lib/review/segments";
 
 // Written out in full rather than composed as `bg-cat-${group}/25`. Tailwind
@@ -20,7 +20,7 @@ const GROUP_HIGHLIGHT: Record<CategoryGroup, string> = {
 };
 
 interface ReviewPanelProps {
-  text: string;
+  sections: readonly ReviewSection[];
   summary: RedactionSummary;
   manualSpans: readonly ManualSpan[];
   isUpdating: boolean;
@@ -30,6 +30,7 @@ interface ReviewPanelProps {
 }
 
 interface PendingSelection {
+  page: number;
   start: number;
   end: number;
   text: string;
@@ -46,7 +47,7 @@ interface PendingSelection {
  * missing path.
  */
 export default function ReviewPanel({
-  text,
+  sections,
   summary,
   manualSpans,
   isUpdating,
@@ -58,9 +59,21 @@ export default function ReviewPanel({
   const [pending, setPending] = useState<PendingSelection | null>(null);
 
   // Recomputed only when the item set or the text changes, not on every render.
-  const segments = useMemo(
-    () => buildSegments(text, summary.items),
-    [text, summary.items]
+  // Offsets restart on every page, and again for a page's OCR reading, so each
+  // section gets only its own items.
+  const rendered = useMemo(
+    () =>
+      sections.map((section) => ({
+        section,
+        segments: buildSegments(
+          section.text,
+          summary.items.filter(
+            (item) =>
+              (item.page ?? 0) === section.page && (item.source ?? "text") === section.source
+          )
+        ),
+      })),
+    [sections, summary.items]
   );
 
   const readSelection = () => {
@@ -73,27 +86,42 @@ export default function ReviewPanel({
     const range = selection.getRangeAt(0);
     if (!containerRef.current.contains(range.commonAncestorContainer)) return;
 
+    // A selection has to stay within one page: a value never spans two.
+    const section = sectionOf(range.startContainer);
     const start = offsetOf(range.startContainer, range.startOffset);
     const end = offsetOf(range.endContainer, range.endOffset);
-    if (start === null || end === null || end <= start) {
+    if (
+      !section ||
+      section !== sectionOf(range.endContainer) ||
+      start === null ||
+      end === null ||
+      end <= start
+    ) {
       setPending(null);
       return;
     }
 
-    const selected = text.slice(start, end);
+    const selected = section.text.slice(start, end);
     if (!selected.trim()) {
       setPending(null);
       return;
     }
 
     setPending({
+      page: section.page,
       start,
       end,
       text: selected,
       // Counted up front so "redact all" is never a blind action — the button
       // says how many places it will affect before it is pressed.
-      occurrences: countOccurrences(text, selected),
+      occurrences: countOccurrences(sections, selected),
     });
+  };
+
+  const sectionOf = (node: Node): ReviewSection | undefined => {
+    const element = node instanceof HTMLElement ? node : node.parentElement;
+    const index = element?.closest<HTMLElement>("[data-section]")?.dataset.section;
+    return index === undefined ? undefined : sections[Number(index)];
   };
 
   /**
@@ -117,7 +145,8 @@ export default function ReviewPanel({
   const commit = (scope: ManualSpan["scope"]) => {
     if (!pending) return;
     onAddManual({
-      page: 0,
+      // Page 0 with "all" means the whole document.
+      page: scope === "all" ? 0 : pending.page,
       start: pending.start,
       end: pending.end,
       text: pending.text,
@@ -173,46 +202,58 @@ export default function ReviewPanel({
         onKeyUp={readSelection}
         className="max-h-[28rem] overflow-y-auto px-5 py-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap select-text"
       >
-        {segments.map((segment) =>
-          segment.item ? (
-            (() => {
-              const kept = segment.item.kept === true;
-              const def = CATEGORY_DEFS[segment.item.category];
-              return (
-                <mark
-                  key={`${segment.start}-${segment.item.id}`}
-                  data-offset={segment.start}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={!kept}
-                  aria-label={`${def.singular}: ${segment.text}. ${
-                    kept ? "Kept visible" : "Redacted"
-                  }. Activate to ${kept ? "redact" : "keep"} it.`}
-                  onClick={() => onToggleItem(segment.item!.id)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      onToggleItem(segment.item!.id);
-                    }
-                  }}
-                  className={`cursor-pointer rounded-sm px-0.5 transition ${
-                    kept
-                      ? // Kept items stay visible and distinguishable by more
-                        // than colour, so the state is legible without it.
-                        "bg-transparent text-ink-400 underline decoration-dashed decoration-ink-500 underline-offset-2"
-                      : `${GROUP_HIGHLIGHT[def.group]} text-ink-50 underline decoration-2 underline-offset-2`
-                  }`}
-                >
+        {rendered.map(({ section, segments }, index) => (
+          <div key={`${section.page}:${section.source}`} data-section={index}>
+            {section.page > 0 && (
+              <p
+                className={`mb-2 font-sans font-medium text-ink-400 select-none ${index > 0 ? "mt-6" : ""}`}
+              >
+                Page {section.page}
+                {section.source === "ocr" && ", read with text recognition"}
+              </p>
+            )}
+            {segments.map((segment) =>
+              segment.item ? (
+                (() => {
+                  const kept = segment.item.kept === true;
+                  const def = CATEGORY_DEFS[segment.item.category];
+                  return (
+                    <mark
+                      key={`${segment.start}-${segment.item.id}`}
+                      data-offset={segment.start}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={!kept}
+                      aria-label={`${def.singular}: ${segment.text}. ${
+                        kept ? "Kept visible" : "Redacted"
+                      }. Activate to ${kept ? "redact" : "keep"} it.`}
+                      onClick={() => onToggleItem(segment.item!.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onToggleItem(segment.item!.id);
+                        }
+                      }}
+                      className={`cursor-pointer rounded-sm px-0.5 transition ${
+                        kept
+                          ? // Kept items stay visible and distinguishable by more
+                            // than colour, so the state is legible without it.
+                            "bg-transparent text-ink-400 underline decoration-dashed decoration-ink-500 underline-offset-2"
+                          : `${GROUP_HIGHLIGHT[def.group]} text-ink-50 underline decoration-2 underline-offset-2`
+                      }`}
+                    >
+                      {segment.text}
+                    </mark>
+                  );
+                })()
+              ) : (
+                <span key={segment.start} data-offset={segment.start}>
                   {segment.text}
-                </mark>
-              );
-            })()
-          ) : (
-            <span key={segment.start} data-offset={segment.start}>
-              {segment.text}
-            </span>
-          )
-        )}
+                </span>
+              )
+            )}
+          </div>
+        ))}
       </div>
 
       {manualSpans.length > 0 && (
@@ -261,16 +302,13 @@ function truncate(value: string, max = 48): string {
   return clean.length > max ? `${clean.slice(0, max)}…` : clean;
 }
 
-/** How many whole-word occurrences of `value` the text contains. */
-function countOccurrences(text: string, value: string): number {
-  const needle = value.trim();
-  if (!needle) return 0;
-
-  let count = 0;
-  let index = text.indexOf(needle);
-  while (index !== -1) {
-    count += 1;
-    index = text.indexOf(needle, index + needle.length);
-  }
-  return count;
+/**
+ * How many places "Redact all" will affect. Uses the same matcher as the
+ * redaction itself, so the number on the button is the number that happens.
+ */
+function countOccurrences(sections: readonly ReviewSection[], value: string): number {
+  return sections.reduce(
+    (total, section) => total + findLiteralMatches(section.text, value, "manual").length,
+    0
+  );
 }

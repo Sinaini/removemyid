@@ -19,6 +19,8 @@ export interface PdfTextItem {
    * safe for these (see redactPdf), so they get covered whole.
    */
   rtl: boolean;
+  /** Cover the item entirely whatever part of it matched. Set for form fields. */
+  whole?: boolean;
 }
 
 export interface PdfFontStyle {

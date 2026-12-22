@@ -10,7 +10,7 @@
 // browser's guess. And crucially, an unrecognised *binary* file is rejected
 // rather than being fed to the text path.
 
-export type FormatId = "text" | "csv" | "json" | "markdown" | "html" | "pdf" | "image";
+export type FormatId = "text" | "csv" | "json" | "markdown" | "html" | "pdf" | "docx" | "image";
 
 export type SniffConfidence = "magic" | "extension" | "content" | "mime";
 
@@ -28,6 +28,9 @@ export interface SniffRejection {
 }
 
 const HEADER_BYTES = 4096;
+/** Kept here rather than in docx.ts, which is loaded only when it is needed. */
+export const DOCX_MIME =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 function startsWith(bytes: Uint8Array, signature: readonly number[], offset = 0): boolean {
   if (bytes.length < offset + signature.length) return false;
@@ -84,9 +87,12 @@ export async function sniffFile(file: File): Promise<SniffResult | SniffRejectio
     return supported("image", "image/gif", "magic");
   }
 
-  // A zip container. Office formats live in here; none are supported yet, so say
-  // which one it looks like rather than failing opaquely.
+  // A zip container. Word documents are read; for the other formats that live in
+  // here, say which one it looks like rather than failing opaquely.
   if (startsWith(header, [0x50, 0x4b, 0x03, 0x04])) {
+    if (extensionOf(file.name) === "docx" || file.type === DOCX_MIME) {
+      return supported("docx", DOCX_MIME, "magic");
+    }
     return { kind: "rejected", reason: "zip-unsupported", detail: describeZip(file) };
   }
 
@@ -98,7 +104,7 @@ export async function sniffFile(file: File): Promise<SniffResult | SniffRejectio
       kind: "rejected",
       reason: "binary-unknown",
       detail:
-        "That looks like a binary file in a format this tool doesn't read. Supported: .txt, .csv, .json, .md, .html, .pdf, .jpg, .png, .webp.",
+        "That looks like a binary file in a format this tool doesn't read. Supported: .txt, .csv, .json, .md, .html, .pdf, .docx, .jpg, .png, .webp.",
     };
   }
 
@@ -142,7 +148,6 @@ function supported(
 }
 
 const ZIP_FORMATS: Record<string, string> = {
-  docx: "Word documents",
   xlsx: "Excel spreadsheets",
   pptx: "PowerPoint decks",
   odt: "OpenDocument text files",

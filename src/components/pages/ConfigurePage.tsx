@@ -5,6 +5,7 @@ import StepLayout from "../layout/StepLayout";
 import { CATEGORY_ICONS } from "../../lib/redaction/categoryMeta";
 import {
   CATEGORY_DEFS,
+  CONFIGURABLE_CATEGORIES,
   GROUP_LABELS,
   GROUP_ORDER,
   categoriesInGroup,
@@ -15,6 +16,9 @@ interface ConfigurePageProps {
   filename: string;
   options: RedactionOptions;
   onOptionsChange: (options: RedactionOptions) => void;
+  /** Words to hide wherever they appear, one per line. */
+  alwaysTerms: string;
+  onAlwaysTermsChange: (terms: string) => void;
   onBack: () => void;
   onSubmit: () => void;
 }
@@ -23,6 +27,8 @@ export default function ConfigurePage({
   filename,
   options,
   onOptionsChange,
+  alwaysTerms,
+  onAlwaysTermsChange,
   onBack,
   onSubmit,
 }: ConfigurePageProps) {
@@ -50,7 +56,11 @@ export default function ConfigurePage({
     setExpanded(next);
   };
 
-  const anyEnabled = Object.values(options).some((option) => option.enabled);
+  // Not Object.values(options): that includes the always-on "manual" category, so
+  // the button could never be disabled.
+  const anyEnabled =
+    alwaysTerms.trim() !== "" ||
+    CONFIGURABLE_CATEGORIES.some((category) => options[category].enabled);
 
   return (
     <StepLayout
@@ -170,6 +180,26 @@ export default function ConfigurePage({
         })}
       </div>
 
+      <div className="mt-6">
+        <label htmlFor="always-terms" className="block text-sm font-medium text-ink-50">
+          Always hide these words
+        </label>
+        <p id="always-terms-hint" className="mt-1 text-xs text-ink-400">
+          One per line, such as a client, a project or a nickname. Added to whatever the
+          categories above find, and forgotten when you close this tab.
+        </p>
+        <textarea
+          id="always-terms"
+          rows={3}
+          value={alwaysTerms}
+          onChange={(e) => onAlwaysTermsChange(e.target.value)}
+          aria-describedby="always-terms-hint"
+          autoComplete="off"
+          spellCheck={false}
+          className="mt-2 block w-full rounded-lg border border-ink-700 bg-ink-950 px-3 py-2 text-sm text-ink-100 focus:border-signal-500 focus:outline-none"
+        />
+      </div>
+
       <button
         type="button"
         onClick={onSubmit}
@@ -182,7 +212,7 @@ export default function ConfigurePage({
 
       {!anyEnabled && (
         <p className="mt-3 text-center text-xs text-ink-500">
-          Select at least one category to continue.
+          Select at least one category, or list a word to hide, to continue.
         </p>
       )}
     </StepLayout>

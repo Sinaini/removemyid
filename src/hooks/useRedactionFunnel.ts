@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRedactionWorker } from "./useRedactionWorker";
 import { redactTextFile } from "../lib/files/redactTextFile";
+import type { Redactor } from "../lib/pipeline/fragments";
 import { sniffFile } from "../lib/files/sniff";
 import {
   downloadBlob,
@@ -10,6 +11,7 @@ import {
   withRedactedSuffix,
   type PreviewHandle,
 } from "../lib/files/download";
+import { isCancellation } from "../lib/pipeline/abort";
 import { ALL_CATEGORIES, defaultRedactionOptions } from "@removemyid/core";
 import { trackEvent } from "../lib/analytics";
 import { generateId } from "../lib/id";
@@ -18,8 +20,15 @@ import type {
   RedactionSummary,
   ReplacementMode,
   ManualSpan,
+  ReviewSection,
   UploadedFile,
 } from "../types";
+
+export interface RedactionProgress {
+  stage: string;
+  current?: number;
+  total?: number;
+}
 
 interface PendingDownload {
   blob: Blob;
@@ -35,6 +44,15 @@ export interface RedactionWarning {
   code: string;
   page?: number;
   detail?: string;
+}
+
+/** The "always hide" list as spans that apply to every page. */
+function termSpans(terms: string): ManualSpan[] {
+  return terms
+    .split("\n")
+    .map((term) => term.trim())
+    .filter(Boolean)
+    .map((text, i) => ({ id: `term-${i}`, page: 0, start: -1, end: -1, text, scope: "all" }));
 }
 
 export function useRedactionFunnel() {
@@ -53,7 +71,11 @@ export function useRedactionFunnel() {
   const [warnings, setWarnings] = useState<RedactionWarning[]>([]);
   const [staleOutput, setStaleOutput] = useState(false);
   const [replacementMode, setReplacementModeState] = useState<ReplacementMode>("redacted");
-  const [reviewText, setReviewText] = useState<string | null>(null);
+  const [review, setReview] = useState<ReviewSection[]>([]);
+  const [progress, setProgress] = useState<RedactionProgress | null>(null);
+  // Words to hide wherever they appear, one per line. Never stored: a saved list
+  // of the names someone most wants hidden would itself be a leak.
+  const [alwaysTerms, setAlwaysTerms] = useState("");
   const [manualSpans, setManualSpans] = useState<ManualSpan[]>([]);
   const { redact } = useRedactionWorker();
 
@@ -67,34 +89,53 @@ export function useRedactionFunnel() {
   const excludedRef = useRef<Set<string>>(new Set());
   const manualRef = useRef<ManualSpan[]>([]);
   const runIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
   useEffect(() => {
     return () => {
+      abortRef.current?.abort();
       previewRef.current?.revoke();
       previewRef.current = null;
     };
   }, []);
 
+  /** Stop the current run and make sure nothing it still produces is used. */
+  const stopRun = () => {
+    runIdRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsProcessing(false);
+    setIsUpdating(false);
+    setProgress(null);
+  };
+
+  /** Choices that refer to positions in one file and mean nothing in another. */
+  const clearFileChoices = () => {
+    setExcludedIds(new Set());
+    excludedRef.current = new Set();
+    setManualSpans([]);
+    manualRef.current = [];
+  };
+
   const clearFile = () => {
+    stopRun();
+    clearFileChoices();
     setUploadedFile(null);
   };
 
   const resetFunnel = () => {
+    stopRun();
+    clearFileChoices();
     setUploadedFile(null);
     setOptions(defaultRedactionOptions());
-    setIsProcessing(false);
-    setIsUpdating(false);
     setProcessingError(null);
     setProcessingErrorDetail(null);
     setSummary(null);
     setPendingDownload(null);
-    setExcludedIds(new Set());
-    excludedRef.current = new Set();
     setWarnings([]);
     setStaleOutput(false);
     setReplacementModeState("redacted");
-    setReviewText(null);
-    setManualSpans([]);
-    manualRef.current = [];
+    setReview([]);
+    setAlwaysTerms("");
   };
 
   // Derived from the file itself: PDFs and images are rebuilt as flattened
@@ -102,11 +143,14 @@ export function useRedactionFunnel() {
   // pseudonym into, and no reviewable text layer to show inline.
   const fileName = uploadedFile?.file.name ?? "";
   const isRasterOutput =
-    /.(pdf|jpe?g|png|webp|gif)$/i.test(fileName) ||
+    /\.(pdf|jpe?g|png|webp|gif)$/i.test(fileName) ||
     (uploadedFile?.file.type ?? "").startsWith("image/") ||
     uploadedFile?.file.type === "application/pdf";
+  // A browser downloads a Word file instead of showing it.
+  const canPreview = !/\.docx$/i.test(fileName);
 
   const handleFileSelected = (file: UploadedFile) => {
+    clearFileChoices();
     setUploadedFile(file);
     trackEvent("file_selected", { file_type: file.file.type || "unknown" });
   };
@@ -125,6 +169,15 @@ export function useRedactionFunnel() {
     // with the summary on screen.
     const runId = ++runIdRef.current;
     const isCurrent = () => runIdRef.current === runId;
+    // A superseded run is stopped, not just ignored: on a long PDF it would
+    // otherwise keep rendering pages alongside its replacement.
+    abortRef.current?.abort();
+    const abort = new AbortController();
+    abortRef.current = abort;
+    const onProgress = (event: RedactionProgress) => {
+      if (isCurrent()) setProgress(event);
+    };
+    setProgress(null);
 
     if (silent) {
       setIsUpdating(true);
@@ -151,6 +204,7 @@ export function useRedactionFunnel() {
         extension?: string;
         warnings?: RedactionWarning[];
         sourceText?: string;
+        review?: ReviewSection[];
       };
 
       // Dispatch on what the file actually is, not on the browser's MIME guess.
@@ -160,22 +214,31 @@ export function useRedactionFunnel() {
       const sniffed = await sniffFile(file.file);
       if (sniffed.kind === "rejected") throw new Error(sniffed.detail);
 
+      const spans = [...manual, ...termSpans(alwaysTerms)];
+      const runOptions = {
+        replacementMode: mode,
+        manualSpans: spans,
+        signal: abort.signal,
+        onProgress,
+      };
+      const redactInWorker: Redactor = (text, hints) =>
+        redact(text, opts, excludedIdList, mode, spans, hints);
+
       let filename = withRedactedSuffix(file.file.name);
 
       if (sniffed.formatId === "pdf") {
         const { redactPdfFile } = await import("../lib/pdf/redactPdf");
-        result = await redactPdfFile(file.file, opts, excluded, {
-          replacementMode: mode,
-        });
+        result = await redactPdfFile(file.file, opts, excluded, runOptions);
       } else if (sniffed.formatId === "image") {
         const { redactImageFile } = await import("../lib/images/redactImage");
-        result = await redactImageFile(file.file, opts, excluded, {
-          replacementMode: mode,
-        });
+        result = await redactImageFile(file.file, opts, excluded, runOptions);
+      } else if (sniffed.formatId === "docx") {
+        const { redactDocxFile } = await import("../lib/files/docx");
+        result = await redactDocxFile(file.file, redactInWorker);
       } else {
         result = await redactTextFile(
           file.file,
-          (text) => redact(text, opts, excludedIdList, mode, manual),
+          redactInWorker,
           sniffed.formatId,
           sniffed.mimeType
         );
@@ -187,7 +250,12 @@ export function useRedactionFunnel() {
 
       if (!isCurrent()) return;
 
-      setReviewText(result.sourceText ?? null);
+      setReview(
+        result.review ??
+          (result.sourceText === undefined
+            ? []
+            : [{ page: 0, source: "text", text: result.sourceText }])
+      );
       setSummary(result.summary);
       setWarnings(result.warnings ?? []);
       setPendingDownload({ blob: result.blob, filename });
@@ -207,7 +275,7 @@ export function useRedactionFunnel() {
         });
       }
     } catch (err) {
-      if (!isCurrent()) return;
+      if (!isCurrent() || isCancellation(err)) return;
 
       if (silent) {
         // Regenerating after an exclusion failed. The prior summary stays on
@@ -232,12 +300,13 @@ export function useRedactionFunnel() {
         );
         trackEvent("redaction_failed", {
           file_type: fileType,
-          error_message:
-            err instanceof Error ? err.message.slice(0, 100) : "unknown",
+          // The type only. Parser messages can quote the file they failed on.
+          error_name: err instanceof Error ? err.name : "unknown",
         });
       }
     } finally {
       if (isCurrent()) {
+        setProgress(null);
         if (silent) {
           setIsUpdating(false);
         } else {
@@ -267,16 +336,22 @@ export function useRedactionFunnel() {
   const handleRetry = () => {
     if (!uploadedFile) return;
     trackEvent("retry_clicked");
-    setExcludedIds(new Set());
-    excludedRef.current = new Set();
+    // Keeps the user's choices. "Rebuild the file" used to drop everything they
+    // had chosen to leave visible.
     void runRedaction(
       uploadedFile,
       options,
-      new Set(),
+      excludedRef.current,
       false,
       replacementMode,
       manualRef.current
     );
+  };
+
+  const handleCancel = () => {
+    trackEvent("redaction_cancelled");
+    stopRun();
+    navigate("/redact");
   };
 
   /**
@@ -400,7 +475,12 @@ export function useRedactionFunnel() {
     replacementMode,
     setReplacementMode,
     isRasterOutput,
-    reviewText,
+    review,
+    progress,
+    canPreview,
+    alwaysTerms,
+    setAlwaysTerms,
+    handleCancel,
     manualSpans,
     handleToggleItem,
     handleAddManual,

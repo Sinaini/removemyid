@@ -23,6 +23,11 @@ export function getOcrWorker(): Promise<Tesseract.Worker> {
       corePath: CORE_PATH,
       langPath: LANG_PATH,
     });
+    // A failed download must not be remembered, or OCR stays broken until the
+    // page is reloaded and "Try again" can never succeed.
+    workerPromise.catch(() => {
+      workerPromise = null;
+    });
   }
   return workerPromise;
 }

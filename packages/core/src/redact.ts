@@ -8,6 +8,7 @@ import type {
   ManualSpan,
 } from "./types";
 import { resolveManualSpans } from "./manual";
+import { findLabelledValues } from "./labels";
 import { ALL_CATEGORIES, CATEGORY_DEFS } from "./registry";
 import { defaultRedactionOptions } from "./options";
 import { resolveOverlaps } from "./overlap";
@@ -46,7 +47,13 @@ export function findAllMatches(
   text: string,
   options?: RedactionOptions,
   manualSpans?: readonly ManualSpan[],
-  page = 0
+  page = 0,
+  /**
+   * Values the document's structure identifies: a labelled form field, a CSV
+   * column, a JSON key. They add to detection for a category, so they are
+   * ignored when the category is off or narrowed to specific values.
+   */
+  hints: readonly PIIMatch[] = []
 ): PIIMatch[] {
   const opts = options ?? defaultRedactionOptions();
   const allMatches: PIIMatch[] = [];
@@ -76,7 +83,23 @@ export function findAllMatches(
     }
   }
 
+  for (const hint of hints) {
+    const opt = opts[hint.category];
+    if (opt?.enabled && !opt.exactValue.trim()) allMatches.push(hint);
+  }
+
   return resolveOverlaps(allMatches, text);
+}
+
+/** `findAllMatches` for a document, where labels such as "Name:" can be trusted. */
+export function findDocumentMatches(
+  text: string,
+  options?: RedactionOptions,
+  manualSpans?: readonly ManualSpan[],
+  page = 0,
+  hints: readonly PIIMatch[] = []
+): PIIMatch[] {
+  return findAllMatches(text, options, manualSpans, page, [...findLabelledValues(text), ...hints]);
 }
 
 export function emptySummary(): RedactionSummary {
@@ -132,6 +155,8 @@ export function summarize(
       start: match.start,
       end: match.end,
       replacement: replacementFor(match, mode, book),
+      ...(page === undefined ? {} : { page }),
+      ...(source === "text" ? {} : { source }),
       ...(kept ? { kept: true } : {}),
     });
   }
@@ -170,9 +195,10 @@ export function redactText(
   options?: RedactionOptions,
   excludedIds?: ReadonlySet<string>,
   mode: ReplacementMode = "redacted",
-  manualSpans?: readonly ManualSpan[]
+  manualSpans?: readonly ManualSpan[],
+  hints?: readonly PIIMatch[]
 ): RedactionResult {
-  const all = findAllMatches(text, options, manualSpans);
+  const all = findDocumentMatches(text, options, manualSpans, 0, hints);
 
   // Tokens are assigned over *all* matches, before exclusions. Excluding an item
   // then leaves a gap in the numbering rather than renumbering everything after
@@ -218,8 +244,13 @@ export function createRedactionContext(mode: ReplacementMode = "redacted") {
     register(matches: readonly PIIMatch[]) {
       book.register(matches);
     },
-    summarize(matches: PIIMatch[], page?: number, source: MatchSource = "text") {
-      return summarize(matches, { page, source, mode, book });
+    summarize(
+      matches: PIIMatch[],
+      page?: number,
+      source: MatchSource = "text",
+      excludedIds?: ReadonlySet<string>
+    ) {
+      return summarize(matches, { page, source, mode, book, excludedIds });
     },
   };
 }

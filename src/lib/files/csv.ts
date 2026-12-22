@@ -27,6 +27,8 @@ export interface CsvDoc {
   rows: number;
   delimiter: Delimiter;
   eol: "\n" | "\r\n";
+  /** The file ended with a line break, which is written back. */
+  endsWithEol: boolean;
 }
 
 const DELIMITERS: Delimiter[] = [",", ";", "\t", "|"];
@@ -141,17 +143,19 @@ export function parseCsv(text: string, delimiter?: Delimiter): CsvDoc {
     break;
   }
 
-  return { cells, rows: row + (cells.length > 0 ? 1 : 0), delimiter: sep, eol };
+  return { cells, rows: row + (cells.length > 0 ? 1 : 0), delimiter: sep, eol, endsWithEol: /[\r\n]$/.test(text) };
 }
 
 /**
  * A flat view of the cell *values* for the detectors, with cells joined by a
- * space within a row and a newline between rows.
+ * tab within a row and a newline between rows.
  *
  * The joins are separators, so no match offset can ever land on a delimiter or a
- * quote character — that is what makes reconstruction safe. Joining with a space
- * rather than the raw delimiter also gives the NLP detector real word boundaries,
- * so a `First,Last` column pair still yields a person.
+ * quote character — that is what makes reconstruction safe.
+ *
+ * A tab, not a space: phone and card numbers may contain single spaces, so with
+ * a space the row `1200,3400` read as the phone number "1200 3400" and both
+ * cells were redacted.
  */
 export function csvTextView(doc: CsvDoc): TextView {
   const builder = new TextViewBuilder();
@@ -159,7 +163,7 @@ export function csvTextView(doc: CsvDoc): TextView {
 
   doc.cells.forEach((cell, index) => {
     if (index > 0) {
-      builder.pushSeparator(cell.row !== currentRow ? "\n" : " ");
+      builder.pushSeparator(cell.row !== currentRow ? "\n" : "\t");
       currentRow = cell.row;
     }
     builder.push(cell.value, cell.start, cell.end, index);
@@ -196,5 +200,6 @@ export function serializeCsv(
     parts.push(mustQuote ? `"${value.replace(/"/g, '""')}"` : value);
   });
 
+  if (doc.endsWithEol) parts.push(doc.eol);
   return parts.join("");
 }

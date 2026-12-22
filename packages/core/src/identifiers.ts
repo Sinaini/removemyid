@@ -159,6 +159,12 @@ const SECRET_PATTERNS: RegExp[] = [
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g, // Stripe
   /\bAIza[0-9A-Za-z_-]{35}\b/g, // Google
   /\bsk-(?:ant-)?[A-Za-z0-9_-]{20,}\b/g, // OpenAI / Anthropic style
+  /\bgithub_pat_[A-Za-z0-9_]{22,255}\b/g, // GitHub fine-grained
+  /\bglpat-[A-Za-z0-9_-]{20,}\b/g, // GitLab
+  /\bnpm_[A-Za-z0-9]{36}\b/g, // npm
+  /\bhf_[A-Za-z0-9]{30,}\b/g, // Hugging Face
+  /\bwhsec_[A-Za-z0-9+/=]{24,}/g, // Webhook signing secrets
+  /\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g, // SendGrid
 ];
 
 // Lazy and anchored at both ends, so it is linear; an unterminated BEGIN scans
@@ -169,6 +175,13 @@ const PRIVATE_KEY_RE =
 const CREDENTIAL_RE =
   /\b(?:api[_-]?key|apikey|secret|access[_-]?token|auth[_-]?token|bearer|client[_-]?secret|password|passwd|pwd)\b\W{0,6}["']?([A-Za-z0-9_\-./+=]{12,})/gid;
 
+// A password people choose is shorter than any token, so it gets its own rule.
+// It needs ":" or "=" ("password is required" is prose) and something other
+// than letters ("Password: required" is a form hint). A value starting with a
+// bracket is a placeholder, possibly one of our own tokens.
+const PASSWORD_RE =
+  /(?<![\p{L}\p{N}])(?:password|passwd|pwd|passcode|סיסמה|סיסמא)["']?\s*[:=]\s*["']?((?=[^\s"',;]*[^\p{L}\s"',;.)])[^\s"',;[<{$*][^\s"',;]{3,63})/gidu;
+
 export function findSecrets(text: string): PIIMatch[] {
   const matches: PIIMatch[] = [];
   for (const pattern of SECRET_PATTERNS) {
@@ -176,6 +189,7 @@ export function findSecrets(text: string): PIIMatch[] {
   }
   matches.push(...matchesFor(PRIVATE_KEY_RE, text, "secret"));
   matches.push(...groupMatchesFor(CREDENTIAL_RE, text, "secret", 1));
+  matches.push(...groupMatchesFor(PASSWORD_RE, text, "secret", 1));
   return matches;
 }
 
@@ -199,10 +213,20 @@ export function israeliIdCheck(value: string): boolean {
   return sum % 10 === 0;
 }
 
+// UK National Insurance number and Indian PAN. No check digit, but the letter
+// positions are restricted enough that ordinary codes don't fit.
+const UK_NINO_RE =
+  /\b(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z] ?\d{2} ?\d{2} ?\d{2} ?[A-D]\b/g;
+const IN_PAN_RE = /\b[A-Z]{3}[ABCFGHJLPT][A-Z]\d{4}[A-Z]\b/g;
+
 export function findNationalIds(text: string): PIIMatch[] {
   // A false positive here costs a mislabel, not a leak: any 9-digit run is
   // covered by phone or accountNumber regardless.
-  return matchesFor(IL_ID_RE, text, "nationalId", (match) => israeliIdCheck(match[0]));
+  return [
+    ...matchesFor(IL_ID_RE, text, "nationalId", (match) => israeliIdCheck(match[0])),
+    ...matchesFor(UK_NINO_RE, text, "nationalId"),
+    ...matchesFor(IN_PAN_RE, text, "nationalId"),
+  ];
 }
 
 // ------------------------------------------------------- Routing / passport /
@@ -232,19 +256,26 @@ export function findRoutingNumbers(text: string): PIIMatch[] {
 // No universal checksum exists for passport numbers, so an ungated
 // [A-Z0-9]{6,9} would match most words in a document. Only the labelled form and
 // the ICAO machine-readable zone are safe to ship.
+//
+// The label is bounded with letter classes rather than `\b`, which is ASCII-only
+// and never matches beside a Hebrew letter: the Hebrew labels here had never
+// fired. The value must contain a digit, or "passport expired" matches.
 const PASSPORT_RE =
-  /\b(?:passport(?:\s*(?:no|number|nr|#))?|דרכון)\b\W{0,12}([A-Z0-9]{6,9})\b/gid;
+  /(?<![\p{L}\p{N}_])(?:passport(?:\s*(?:no|number|nr|#))?|דרכון)(?![\p{L}\p{N}_])[^\p{L}\p{N}_]{0,12}((?=[A-Z]*\d)[A-Z0-9]{6,9})\b/gidu;
+// The name line of a passport or ID card's machine-readable zone.
+const MRZ_NAME_LINE_RE = /^(?=[A-Z0-9<]*<<)[A-Z0-9<]{28,44}$/gm;
 const MRZ_LINE_RE = /^[A-Z0-9<]{9}\d[A-Z]{3}\d{6}\d[MF<]\d{6}\d[A-Z0-9<]{14}\d\d$/gm;
 
 export function findPassports(text: string): PIIMatch[] {
   return [
     ...groupMatchesFor(PASSPORT_RE, text, "passport", 1),
     ...matchesFor(MRZ_LINE_RE, text, "passport"),
+    ...matchesFor(MRZ_NAME_LINE_RE, text, "passport"),
   ];
 }
 
 const DL_RE =
-  /\b(?:driver'?s?\s*(?:licen[cs]e|lic|dl)|licen[cs]e\s*(?:no|number|#)|רישיון\s*נהיגה)\b\W{0,12}([A-Z0-9][A-Z0-9-]{4,14})\b/gid;
+  /(?<![\p{L}\p{N}_])(?:driver['’]?s?\s*(?:licen[cs]e|lic|dl)(?:\s*(?:no|number|#))?|licen[cs]e\s*(?:no|number|#)|רישיון\s*נהיגה)(?![\p{L}\p{N}_])[^\p{L}\p{N}_]{0,12}((?=[A-Z-]*\d)[A-Z0-9][A-Z0-9-]{4,14})\b/gidu;
 
 export function findDriversLicences(text: string): PIIMatch[] {
   return groupMatchesFor(DL_RE, text, "driversLicence", 1);
@@ -258,7 +289,7 @@ const ZIP4_RE = /(?<!\d)\d{5}-\d{4}(?!\d)/g;
 const UK_POSTCODE_RE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi;
 const CA_POSTCODE_RE = /\b[ABCEGHJ-NPRSTVXY]\d[A-Z]\s?\d[A-Z]\d\b/gi;
 const POSTCODE_LABELLED_RE =
-  /\b(?:zip(?:\s*code)?|postal\s*code|postcode|מיקוד)\b\W{0,10}(\d{5,7}(?:-\d{4})?)\b/gid;
+  /(?<![\p{L}\p{N}_])(?:zip(?:\s*code)?|postal\s*code|postcode|מיקוד)(?![\p{L}\p{N}_])[^\p{L}\p{N}_]{0,10}(\d{5,7}(?:-\d{4})?)\b/gidu;
 
 export function findPostalCodes(text: string): PIIMatch[] {
   return [
