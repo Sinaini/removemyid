@@ -6,6 +6,7 @@ import { professionBySlug } from "../../lib/professions";
 import NotFoundPage from "./NotFoundPage";
 import { trackEvent } from "../../lib/analytics";
 import { CHROME_STORE_URL } from "../../lib/links";
+import Faq from "../shared/Faq";
 import WaitlistForm from "../shared/WaitlistForm";
 
 export default function ProfessionPage() {
@@ -82,6 +83,31 @@ export default function ProfessionPage() {
           ))}
         </ul>
       )}
+
+      <section className="mt-16">
+        <h2 className="text-2xl font-semibold tracking-tight text-ink-50">What to check yourself</h2>
+        <div className="mt-6 grid gap-8 md:grid-cols-3">
+          {profession.byHand.map(({ title, body }) => (
+            <div key={title}>
+              <h3 className="font-semibold text-ink-50">{title}</h3>
+              <p className="mt-2 text-sm text-ink-300 [text-wrap:pretty]">{body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-16">
+        <h2 className="text-2xl font-semibold tracking-tight text-ink-50">Questions</h2>
+        <Faq items={profession.faq} />
+        <p className="mt-6 text-sm text-ink-400">General information, not legal advice. Sources:</p>
+        <ul className="mt-2 space-y-1 text-sm">
+          {profession.sources.map(({ label, url }) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noreferrer" className="text-signal-400 hover:text-signal-300">{label}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="mt-16 rounded-2xl border border-ink-800 p-6 sm:p-8">
         <h2 className="text-lg font-semibold text-ink-50">Setting this up for your whole {profession.slug === "hr" ? "team" : "practice"}?</h2>

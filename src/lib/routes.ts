@@ -18,7 +18,7 @@ export const ROUTES: Record<string, RouteMeta> = {
   "/": {
     title: "RemoveMyID: use AI without leaking personal data",
     description:
-      "Use ChatGPT, Claude and Gemini without leaking personal data. Names, emails and IDs are replaced on your device and restored in the answer. Also redacts files, PDFs and images. Open source, nothing uploaded.",
+      "Hide names, emails and IDs before ChatGPT, Claude or Gemini sees them. Redact PDFs, Word files and scans too. Free, open source, nothing uploaded.",
   },
   "/redact-pdf": {
     title: "Redact a PDF free, no upload or sign up | RemoveMyID",
@@ -63,7 +63,7 @@ export const ROUTES: Record<string, RouteMeta> = {
   ...Object.fromEntries(
     PROFESSIONS.map((p) => [
       `/for/${p.slug}`,
-      { title: `${p.headline} | RemoveMyID`, description: p.metaDescription },
+      { title: `${p.title} | RemoveMyID`, description: p.metaDescription },
     ])
   ),
   "/de/pdf-schwaerzen": {

@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- The picture shown when a link is shared. Open share.html (or share.html#de) at
+     1200x630, take a screenshot and save it as public/og.png (or og-de.png). -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: SG; src: url(../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2); font-weight: 300 700; }
+  body { margin: 0; width: 1200px; height: 630px; box-sizing: border-box; padding: 72px 80px; background: #fff; color: #05070d; font-family: SG; display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 600; }
+  .brand img { width: 72px; height: 72px; }
+  h1 { margin: 0; font-size: 80px; line-height: 1.08; font-weight: 600; letter-spacing: -0.02em; }
+  .bar { display: inline-block; height: 0.74em; line-height: 0.74em; background: #05070d; color: transparent; }
+  p { margin: 0; font-size: 32px; color: #3c435a; }
+</style>
+<div class="brand"><img src="../../public/logo.png" alt="" />RemoveMyID</div>
+<h1></h1>
+<p></p>
+<script>
+  const de = location.hash === "#de";
+  document.querySelector("h1").innerHTML = de
+    ? 'Mein Name ist <span class="bar">Katrin</span>.<br />Schwärzen ohne Upload'
+    : 'Use AI without leaking<br /><span class="bar">names</span> or personal data';
+  document.querySelector("p").textContent = de
+    ? "PDF, Word und Scans. Kostenlos, im eigenen Browser."
+    : "ChatGPT, Claude, PDFs, Word files and scans. Free, on your device.";
+</script>

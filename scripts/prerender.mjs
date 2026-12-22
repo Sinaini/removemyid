@@ -10,13 +10,29 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 const ssr = join(root, "dist-ssr");
 
-const { ROUTES, SITE_URL, canonicalUrl, langOf, metaFor, otherLanguage, render } = await import(
+const { CHROME_STORE_URL, GITHUB_URL, ROUTES, SITE_URL, canonicalUrl, langOf, metaFor, otherLanguage, render } = await import(
   pathToFileURL(join(ssr, "entry-server.js")).href
 );
 const template = await readFile(join(dist, "app.html"), "utf8");
 
 const escape = (s) =>
   s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// Tells search engines what the site is: a free app, not an article.
+const APP_SCHEMA = `<script type="application/ld+json">${JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "RemoveMyID",
+  url: `${SITE_URL}/`,
+  description: ROUTES["/"].description,
+  applicationCategory: "SecurityApplication",
+  operatingSystem: "Any",
+  browserRequirements: "Requires JavaScript",
+  inLanguage: ["en", "de"],
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  sameAs: [GITHUB_URL, CHROME_STORE_URL],
+}).replace(/</g, "\\u003c")}</script>`;
 
 /** Replace exactly one match, or stop the build: a silent miss would ship wrong tags. */
 function swap(html, pattern, value) {
@@ -43,8 +59,11 @@ async function page(path) {
         `<meta property="og:title" content="${escape(title)}" />`,
         `<meta property="og:description" content="${escape(description)}" />`,
         `<meta property="og:url" content="${url}" />`,
-        `<meta property="og:image" content="${SITE_URL}/logo.png" />`,
-        '<meta name="twitter:card" content="summary" />',
+        `<meta property="og:image" content="${SITE_URL}/${langOf(path) === "de" ? "og-de" : "og"}.png" />`,
+        '<meta property="og:image:width" content="1200" />',
+        '<meta property="og:image:height" content="630" />',
+        '<meta name="twitter:card" content="summary_large_image" />',
+        ...(path === "/" ? [APP_SCHEMA] : []),
       ];
 
   let html = swap(template, /<html lang="en">/, `<html lang="${langOf(path)}">`);

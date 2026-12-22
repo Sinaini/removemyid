@@ -40,7 +40,11 @@ export default defineConfig(({ isSsrBuild }) => ({
         // These are matched by the .js glob above but are multi-MB OCR
         // assets meant to be runtime-cached (see runtimeCaching), not
         // force-downloaded as part of the app shell precache.
-        globIgnores: ['tesseract/**', 'tessdata/**', 'index.html'],
+        globIgnores: [
+          'tesseract/**', 'tessdata/**', 'index.html',
+          // Large pictures the app itself never shows.
+          'logo.png', 'logo-nobg.png', 'og*.png', 'favicon/android-chrome-*.png',
+        ],
         navigateFallback: 'app.html',
         // Real files, not pages of the app.
         navigateFallbackDenylist: [/\.(xml|txt)$/],

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { Bot, Users, Scale, Headphones, GraduationCap, Briefcase } from "lucide-react";
 
@@ -5,6 +6,7 @@ interface UseCase {
   icon: LucideIcon;
   title: string;
   description: string;
+  link?: { to: string; label: string };
 }
 
 const useCases: UseCase[] = [
@@ -13,18 +15,21 @@ const useCases: UseCase[] = [
     title: "Prompting LLMs and AI tools",
     description:
       "Strip names, emails, and ID numbers from contracts, transcripts, or logs before pasting them into ChatGPT, Claude, or any AI tool — keep the context, drop the identity.",
+    link: { to: "/guides/is-it-safe-to-upload-tax-documents-to-chatgpt", label: "Example: tax documents and ChatGPT" },
   },
   {
     icon: Users,
     title: "Sharing with contractors or vendors",
     description:
       "Send specs, tickets, or datasets to external freelancers and vendors without exposing your customers' or employees' personal details.",
+    link: { to: "/redact-word-document", label: "Redact a Word document" },
   },
   {
     icon: Scale,
     title: "Public records & FOIA requests",
     description:
       "Redact personal information from documents before they're published or released under open-records and freedom-of-information laws.",
+    link: { to: "/redact-pdf", label: "Redact a PDF" },
   },
   {
     icon: Headphones,
@@ -43,6 +48,7 @@ const useCases: UseCase[] = [
     title: "Hiring & HR documents",
     description:
       "Redact identifying details from resumes or applications for blind review, or scrub employee data before archiving records.",
+    link: { to: "/for/recruiters", label: "Screen CVs with AI" },
   },
 ];
 
@@ -61,7 +67,7 @@ export default function UseCasesSection() {
         </div>
 
         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {useCases.map(({ icon: Icon, title, description }) => (
+          {useCases.map(({ icon: Icon, title, description, link }) => (
             <div
               key={title}
               className="rounded-2xl border border-ink-800 bg-ink-900/40 p-6 transition hover:-translate-y-0.5 hover:border-ink-600 hover:bg-ink-900/70"
@@ -71,6 +77,11 @@ export default function UseCasesSection() {
               </div>
               <h3 className="text-sm font-semibold text-ink-50">{title}</h3>
               <p className="mt-2 text-sm text-ink-400">{description}</p>
+              {link && (
+                <Link to={link.to} className="mt-3 inline-block text-sm text-signal-400 hover:text-signal-300">
+                  {link.label}
+                </Link>
+              )}
             </div>
           ))}
         </div>

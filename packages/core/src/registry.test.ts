@@ -1,3 +1,4 @@
+import { DETECTORS } from "./detectors";
 import { describe, it, expect } from "vitest";
 import {
   ALL_CATEGORIES,
@@ -23,7 +24,7 @@ describe("category registry", () => {
       expect(def.pseudonymPrefix, category).not.toBe("");
       expect(def.singular, category).not.toBe("");
       expect(def.plural, category).not.toBe("");
-      expect(typeof def.detect, category).toBe("function");
+      expect(typeof DETECTORS[category], category).toBe("function");
       expect(typeof def.pseudonymKey, category).toBe("function");
     }
   });

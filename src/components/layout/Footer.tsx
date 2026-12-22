@@ -46,6 +46,7 @@ export default function Footer() {
                 </Link>
               ))}
               <Link to="/de/pdf-schwaerzen" lang="de" hrefLang="de" className="hover:text-ink-50">Deutsch</Link>
+              <Link to="/de/kontoauszug-schwaerzen" lang="de" hrefLang="de" className="hover:text-ink-50">Kontoauszug schwärzen</Link>
             </>
           )}
         </nav>
