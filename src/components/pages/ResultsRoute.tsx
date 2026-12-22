@@ -1,6 +1,7 @@
 import { Navigate, useNavigate } from "react-router-dom";
 import ResultsPage from "./ResultsPage";
 import type { RedactionFunnel } from "../../hooks/useRedactionFunnel";
+import { useI18n } from "../../hooks/useI18n";
 
 interface ResultsRouteProps {
   funnel: RedactionFunnel;
@@ -8,9 +9,10 @@ interface ResultsRouteProps {
 
 export default function ResultsRoute({ funnel }: ResultsRouteProps) {
   const navigate = useNavigate();
+  const { lang, path } = useI18n();
 
   if (!funnel.uploadedFile) {
-    return <Navigate to="/redact" replace />;
+    return <Navigate to={path("/redact")} replace />;
   }
 
   return (
@@ -44,9 +46,9 @@ export default function ResultsRoute({ funnel }: ResultsRouteProps) {
       onRetry={funnel.handleRetry}
       onStartOver={() => {
         funnel.resetFunnel();
-        navigate("/");
+        navigate(lang === "en" ? "/" : path("/redact"));
       }}
-      onBack={() => (funnel.isProcessing ? funnel.handleCancel() : navigate("/redact"))}
+      onBack={() => (funnel.isProcessing ? funnel.handleCancel() : navigate(path("/redact")))}
       onRemoveItem={funnel.handleToggleItem}
     />
   );

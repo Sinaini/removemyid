@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { langOf } from "../lib/i18n";
 import { canonicalUrl, metaFor } from "../lib/routes";
 
 /** Keeps one tag in <head> in step with the route; null removes it. */
@@ -17,6 +18,7 @@ export function useRouteMeta(path: string) {
   useEffect(() => {
     const { title, description, noindex } = metaFor(path);
     document.title = title;
+    document.documentElement.lang = langOf(path);
     setTag('meta[name="description"]', "meta", { name: "description", content: description });
     setTag('link[rel="canonical"]', "link", noindex ? null : { rel: "canonical", href: canonicalUrl(path) });
     setTag('meta[name="robots"]', "meta", noindex ? { name: "robots", content: "noindex" } : null);

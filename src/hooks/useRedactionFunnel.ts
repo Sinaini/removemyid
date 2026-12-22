@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRedactionWorker } from "./useRedactionWorker";
+import { useI18n } from "./useI18n";
 import { redactTextFile } from "../lib/files/redactTextFile";
 import type { Redactor } from "../lib/pipeline/fragments";
 import { sniffFile } from "../lib/files/sniff";
@@ -58,6 +59,7 @@ function termSpans(terms: string): ManualSpan[] {
 
 export function useRedactionFunnel() {
   const navigate = useNavigate();
+  const { path } = useI18n();
   const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(null);
   const [options, setOptions] = useState<RedactionOptions>(defaultRedactionOptions());
   const [isProcessing, setIsProcessing] = useState(false);
@@ -332,7 +334,7 @@ export function useRedactionFunnel() {
     trackEvent("configure_submitted", { categories: enabledCategories.join(",") });
     setExcludedIds(new Set());
     excludedRef.current = new Set();
-    navigate("/results");
+    navigate(path("/results"));
     void runRedaction(
       uploadedFile,
       options,
@@ -361,7 +363,7 @@ export function useRedactionFunnel() {
   const handleCancel = () => {
     trackEvent("redaction_cancelled");
     stopRun();
-    navigate("/redact");
+    navigate(path("/redact"));
   };
 
   /**

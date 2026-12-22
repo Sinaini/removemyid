@@ -1,6 +1,7 @@
 import { Download, Eye, EyeOff, RotateCcw, ShieldCheck } from "lucide-react";
 import type { RedactionSummary, PIICategory, RedactedItem } from "../../types";
 import { CATEGORY_META, CATEGORY_ORDER, categoryLabel } from "../../lib/redaction/categoryMeta";
+import { useI18n } from "../../hooks/useI18n";
 
 interface RedactionSummaryPanelProps {
   summary: RedactionSummary;
@@ -39,6 +40,7 @@ export default function RedactionSummaryPanel({
   onRemoveItem,
   onRetry,
 }: RedactionSummaryPanelProps) {
+  const { t } = useI18n();
   const actionsDisabled = isUpdating || staleOutput;
   const listed = summary.items.filter((item) => !item.duplicate);
   const grouped = groupItems(listed.filter((item) => !item.kept));
@@ -54,12 +56,14 @@ export default function RedactionSummaryPanel({
           </div>
           <div>
             <p className="text-sm font-semibold text-ink-50">
-              Found {summary.total} item{summary.total === 1 ? "" : "s"} to redact
+              {summary.total === 1
+                ? t("Found 1 item to redact")
+                : t("Found {n} items to redact", { n: summary.total })}
             </p>
             <p className="text-xs text-ink-400">
               {isUpdating
-                ? "Updating…"
-                : "Here's exactly what was replaced. Remove an item to keep it un-redacted."}
+                ? t("Updating…")
+                : t("Here's exactly what was replaced. Remove an item to keep it un-redacted.")}
             </p>
           </div>
         </div>
@@ -70,8 +74,7 @@ export default function RedactionSummaryPanel({
             className="mt-4 rounded-xl border border-danger-500/40 bg-danger-500/5 px-4 py-3"
           >
             <p className="text-sm text-ink-100">
-              That change couldn't be applied, so the file below no longer matches
-              this list. Downloading is disabled until it's rebuilt.
+              {t("That change couldn't be applied, so the file below no longer matches this list. Downloading is disabled until it's rebuilt.")}
             </p>
             {onRetry && (
               <button
@@ -79,7 +82,7 @@ export default function RedactionSummaryPanel({
                 onClick={onRetry}
                 className="mt-2 rounded-lg border border-ink-700 px-3 py-1.5 text-xs font-medium text-ink-200 transition hover:bg-ink-800 hover:text-ink-50"
               >
-                Rebuild the file
+                {t("Rebuild the file")}
               </button>
             )}
           </div>
@@ -97,7 +100,7 @@ export default function RedactionSummaryPanel({
                   <div className="flex items-center gap-2.5 text-sm">
                     <Icon className="h-4 w-4 text-ink-400" strokeWidth={2} />
                     <span className="font-medium text-ink-200">
-                      {categoryLabel(category, count)}
+                      {t(categoryLabel(category, count))}
                     </span>
                     <span className="rounded-full bg-ink-800 px-2 py-0.5 text-xs font-medium text-ink-300">
                       {count}
@@ -116,8 +119,8 @@ export default function RedactionSummaryPanel({
                           type="button"
                           onClick={() => onRemoveItem(item.id)}
                           disabled={actionsDisabled}
-                          aria-label={`Keep ${item.text} visible`}
-                          title="Keep this un-redacted"
+                          aria-label={t("Keep {text} visible", { text: item.text })}
+                          title={t("Keep this un-redacted")}
                           className="ml-auto shrink-0 rounded p-0.5 text-ink-500 transition hover:bg-ink-800 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <EyeOff className="h-3.5 w-3.5" strokeWidth={2} />
@@ -138,7 +141,7 @@ export default function RedactionSummaryPanel({
           <div className="mt-5 border-t border-ink-800 pt-4">
             <div className="flex items-center gap-2.5 text-sm">
               <EyeOff className="h-4 w-4 text-warn-400" strokeWidth={2} />
-              <span className="font-medium text-ink-200">Kept visible</span>
+              <span className="font-medium text-ink-200">{t("Kept visible")}</span>
               <span className="rounded-full bg-ink-800 px-2 py-0.5 text-xs font-medium text-ink-300">
                 {keptItems.length}
               </span>
@@ -156,10 +159,10 @@ export default function RedactionSummaryPanel({
                     type="button"
                     onClick={() => onRemoveItem(item.id)}
                     disabled={actionsDisabled}
-                    aria-label={`Redact ${item.text} after all`}
+                    aria-label={t("Redact {text} after all", { text: item.text })}
                     className="ml-auto shrink-0 rounded px-1.5 py-0.5 text-ink-400 transition hover:bg-ink-800 hover:text-ink-50 disabled:opacity-40"
                   >
-                    Redact
+                    {t("Redact")}
                   </button>
                 </li>
               ))}
@@ -176,7 +179,7 @@ export default function RedactionSummaryPanel({
               className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-ink-300 transition hover:bg-ink-800 hover:text-ink-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Eye className="h-4 w-4" strokeWidth={2} />
-              Preview
+              {t("Preview")}
             </button>
           )}
           <button
@@ -186,7 +189,7 @@ export default function RedactionSummaryPanel({
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-signal-500 px-4 py-2.5 text-sm font-medium text-accent-ink transition hover:bg-signal-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-4 w-4" strokeWidth={2} />
-            Download redacted file
+            {t("Download redacted file")}
           </button>
         </div>
       </div>
@@ -197,7 +200,7 @@ export default function RedactionSummaryPanel({
         className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-ink-400 transition hover:bg-ink-800 hover:text-ink-50"
       >
         <RotateCcw className="h-4 w-4" strokeWidth={2} />
-        Redact another file
+        {t("Redact another file")}
       </button>
     </>
   );
