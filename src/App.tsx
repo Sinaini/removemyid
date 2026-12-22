@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef } from "react";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
@@ -8,7 +8,11 @@ import RedactFunnel from "./components/pages/RedactFunnel";
 import ResultsRoute from "./components/pages/ResultsRoute";
 import { trackPageView, trackEvent } from "./lib/analytics";
 import { useRedactionFunnel } from "./hooks/useRedactionFunnel";
+import { useRouteMeta } from "./hooks/useRouteMeta";
+import type { RedactionOptions, UploadedFile } from "./types";
 
+const ToolPage = lazy(() => import("./components/pages/ToolPage"));
+const NotFoundPage = lazy(() => import("./components/pages/NotFoundPage"));
 const AiPage = lazy(() => import("./components/pages/AiPage"));
 const TeamsPage = lazy(() => import("./components/pages/TeamsPage"));
 const HomeAssistantPage = lazy(() => import("./components/pages/HomeAssistantPage"));
@@ -21,6 +25,9 @@ function App() {
   const isLanding = location.pathname === "/";
   const funnel = useRedactionFunnel();
 
+  // Before the page view, which reports the title.
+  useRouteMeta(location.pathname);
+
   useEffect(() => {
     trackPageView(location.pathname + location.search);
   }, [location.pathname, location.search]);
@@ -30,6 +37,22 @@ function App() {
     trackEvent("funnel_started");
     navigate("/redact");
   };
+
+  // The funnel's functions are new on every render; the ref lets the dropzone keep one callback.
+  const openFile = useRef<(file: UploadedFile, options: RedactionOptions) => void>(undefined);
+  useEffect(() => {
+    openFile.current = (file, options) => {
+      funnel.resetFunnel();
+      funnel.setOptions(options);
+      funnel.handleFileSelected(file);
+      trackEvent("funnel_started", { source: location.pathname });
+      navigate("/redact");
+    };
+  });
+  const startWithFile = useCallback(
+    (file: UploadedFile, options: RedactionOptions) => openFile.current?.(file, options),
+    []
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -44,11 +67,14 @@ function App() {
           <Route path="/" element={<LandingPage onGetStarted={startFunnel} />} />
           <Route path="/redact" element={<RedactFunnel funnel={funnel} />} />
           <Route path="/results" element={<ResultsRoute funnel={funnel} />} />
+          <Route path="/redact-pdf" element={<ToolPage slug="redact-pdf" onFile={startWithFile} />} />
+          <Route path="/redact-bank-statement" element={<ToolPage slug="redact-bank-statement" onFile={startWithFile} />} />
           <Route path="/ai" element={<AiPage />} />
           <Route path="/teams" element={<TeamsPage />} />
           <Route path="/home-assistant" element={<HomeAssistantPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/for/:slug" element={<ProfessionPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
       </main>

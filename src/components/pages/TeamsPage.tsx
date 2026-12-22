@@ -1,5 +1,4 @@
 import { Check } from "lucide-react";
-import { usePageMeta } from "../../hooks/usePageMeta";
 import WaitlistForm from "../shared/WaitlistForm";
 
 const FREE = [
@@ -18,11 +17,6 @@ const TEAM = [
 ];
 
 export default function TeamsPage() {
-  usePageMeta(
-    "RemoveMyID for teams: stop personal data leaking into AI",
-    "Shared redaction rules, central policy and an audit log for teams using ChatGPT, Claude and Copilot. Join the waitlist."
-  );
-
   return (
     <div className="mx-auto max-w-5xl px-6 py-16">
       <div className="mx-auto max-w-2xl text-center">

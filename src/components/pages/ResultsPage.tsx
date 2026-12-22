@@ -1,4 +1,5 @@
-import { AlertCircle, Loader2, Star } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertCircle, Bot, Loader2, Star } from "lucide-react";
 import type { ManualRegion, ManualSpan, RedactionSummary, ReplacementMode, ReviewSection } from "../../types";
 import StepLayout from "../layout/StepLayout";
 import RedactionSummaryPanel from "../landing/RedactionSummaryPanel";
@@ -181,6 +182,20 @@ export default function ResultsPage({
           />
 
           <WarningPanel warnings={warnings} />
+
+          <div className="mt-6 flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900/40 px-5 py-4">
+            <Bot className="h-5 w-5 shrink-0 text-signal-400" strokeWidth={2} />
+            <p className="text-sm text-ink-300">
+              Taking this file to ChatGPT, Claude or Gemini? What you type around it can name people too.{" "}
+              <Link
+                to="/ai"
+                onClick={() => trackEvent("ai_tools_clicked", { location: "results" })}
+                className="font-medium text-signal-400 underline underline-offset-2 transition hover:text-signal-300"
+              >
+                Hide names in your chats
+              </Link>
+            </p>
+          </div>
 
           <div className="mt-6 flex items-center gap-3 rounded-2xl border border-signal-400/20 bg-signal-400/5 px-5 py-4">
             <Star className="h-5 w-5 shrink-0 text-signal-400" strokeWidth={2} />

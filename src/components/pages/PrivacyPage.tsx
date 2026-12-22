@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { usePageMeta } from "../../hooks/usePageMeta";
 
 const UPDATED = "December 21, 2026";
 
@@ -13,11 +12,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function PrivacyPage() {
-  usePageMeta(
-    "Privacy policy | RemoveMyID",
-    "How RemoveMyID's website, browser extension, proxy and command-line tools handle your data: on your device, never on our servers."
-  );
-
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-semibold tracking-tight text-ink-50 sm:text-4xl">Privacy policy</h1>

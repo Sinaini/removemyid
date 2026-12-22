@@ -1,26 +1,21 @@
 import { useMemo } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { createVault } from "@removemyid/core";
 import { professionBySlug } from "../../lib/professions";
-import { usePageMeta } from "../../hooks/usePageMeta";
+import NotFoundPage from "./NotFoundPage";
 import WaitlistForm from "../shared/WaitlistForm";
 
 export default function ProfessionPage() {
   const { slug } = useParams();
   const profession = professionBySlug(slug);
 
-  usePageMeta(
-    profession ? `${profession.headline} | RemoveMyID` : "RemoveMyID",
-    profession?.metaDescription ?? ""
-  );
-
   const seen = useMemo(() => {
     if (!profession) return "";
     return createVault({ alwaysRedact: profession.alwaysRedact }).pseudonymize(profession.sample).text;
   }, [profession]);
 
-  if (!profession) return <Navigate to="/ai" replace />;
+  if (!profession) return <NotFoundPage />;
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-16">
@@ -73,6 +68,14 @@ export default function ProfessionPage() {
           Redact a document now
         </Link>
       </div>
+      {profession.slug === "accountants" && (
+        <p className="mt-6 text-sm text-ink-400">
+          Working from PDFs?{" "}
+          <Link to="/redact-bank-statement" className="text-signal-400 hover:text-signal-300">
+            Redact a bank statement before you share it
+          </Link>
+        </p>
+      )}
 
       <section className="mt-16 rounded-2xl border border-ink-800 p-6 sm:p-8">
         <h2 className="text-lg font-semibold text-ink-50">Setting this up for your whole {profession.slug === "hr" ? "team" : "practice"}?</h2>
