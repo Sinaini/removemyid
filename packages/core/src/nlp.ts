@@ -1,6 +1,7 @@
 import nlp from "compromise";
 import type { PIICategory, PIIMatch } from "./types";
 import { findStreetAddresses } from "./addresses";
+import { findGermanPeople, followsArticle, looksGerman } from "./german";
 import { findHebrewCities, findHebrewPeople } from "./hebrew";
 
 /** Runs of text between delimiters, starting at a letter. */
@@ -95,12 +96,30 @@ function isForeignWord(text: string): boolean {
   return text.length <= 3 || FOREIGN_WORDS.has(text) || /[^\x20-\x7e]/.test(text);
 }
 
+const GERMAN_TITLE_RE = /^(?:(?:Herrn?|Frau|Dr|Prof|med)(?:\.|(?![\p{L}]))\s*)+/u;
+
+/**
+ * The English model on German text. It takes nouns for names ("der Koch",
+ * "der Mann") and swallows titles, so both are undone. Real names after an
+ * article ("der Thomas") are found by the German rules.
+ */
+function correctGerman(match: PIIMatch, text: string): PIIMatch[] {
+  if (!/\s/.test(match.text) && followsArticle(text, match.start)) return [];
+  const title = GERMAN_TITLE_RE.exec(match.text)?.[0].length ?? 0;
+  if (title === 0) return [match];
+  const rest = match.text.slice(title);
+  return rest ? [{ ...match, start: match.start + title, text: rest }] : [];
+}
+
 export function findPeople(text: string): PIIMatch[] {
+  const german = looksGerman(text);
+  const english = run(text, (doc) => doc.people().json({ offset: true }) as CompromiseMatch[], "person").filter(
+    (m) => !isForeignWord(m.text)
+  );
   return [
     ...findHebrewPeople(text),
-    ...run(text, (doc) => doc.people().json({ offset: true }) as CompromiseMatch[], "person").filter(
-      (m) => !isForeignWord(m.text)
-    ),
+    ...findGermanPeople(text, german),
+    ...(german ? english.flatMap((m) => correctGerman(m, text)) : english),
   ];
 }
 
