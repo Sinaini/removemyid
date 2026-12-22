@@ -4,6 +4,7 @@ import {
   REPLACEMENT_MODE_HINTS,
   REPLACEMENT_MODE_LABELS,
 } from "@removemyid/core";
+import { useI18n } from "../../hooks/useI18n";
 
 const MODES: ReplacementMode[] = ["redacted", "label", "pseudonym"];
 
@@ -31,6 +32,7 @@ export default function ReplacementModePicker({
   disabled = false,
   summary,
 }: ReplacementModePickerProps) {
+  const { t } = useI18n();
   // A live example built from a value actually found in this file, so the effect
   // of each mode is concrete rather than abstract.
   const example = summary?.items[0];
@@ -38,18 +40,18 @@ export default function ReplacementModePicker({
   return (
     <div className="mt-6 rounded-2xl border border-ink-800 bg-ink-900/40 px-5 py-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm font-medium text-ink-100">Replace values with</p>
+        <p className="text-sm font-medium text-ink-100">{t("Replace values with")}</p>
         {isRasterOutput && (
           <span className="inline-flex items-center gap-1 rounded-full bg-ink-800 px-2 py-0.5 text-xs text-ink-300">
             <Lock className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-            Not available for this file
+            {t("Not available for this file")}
           </span>
         )}
       </div>
 
       <div
         role="radiogroup"
-        aria-label="Replacement style"
+        aria-label={t("Replacement style")}
         className="mt-3 flex flex-col gap-1.5 sm:flex-row sm:gap-2"
       >
         {MODES.map((option) => {
@@ -69,10 +71,10 @@ export default function ReplacementModePicker({
               }`}
             >
               <span className="block font-medium">
-                {REPLACEMENT_MODE_LABELS[option]}
+                {t(REPLACEMENT_MODE_LABELS[option])}
               </span>
               <span className="mt-0.5 block text-xs text-ink-400">
-                {REPLACEMENT_MODE_HINTS[option]}
+                {t(REPLACEMENT_MODE_HINTS[option])}
               </span>
             </button>
           );
@@ -81,9 +83,7 @@ export default function ReplacementModePicker({
 
       {isRasterOutput ? (
         <p className="mt-3 text-xs text-ink-400">
-          Your download is a flattened image, so redactions are solid black boxes
-          — there's no text in the file to replace. That's also what makes image
-          and PDF redaction impossible to undo.
+          {t("Your download is a flattened image, so redactions are solid black boxes — there's no text in the file to replace. That's also what makes image and PDF redaction impossible to undo.")}
         </p>
       ) : (
         example && (

@@ -9,6 +9,7 @@ import ResultsRoute from "./components/pages/ResultsRoute";
 import { trackPageView, trackEvent } from "./lib/analytics";
 import { useRedactionFunnel } from "./hooks/useRedactionFunnel";
 import { useRouteMeta } from "./hooks/useRouteMeta";
+import { langOf } from "./lib/i18n";
 import type { RedactionOptions, UploadedFile } from "./types";
 
 const ToolPage = lazy(() => import("./components/pages/ToolPage"));
@@ -59,7 +60,7 @@ function App() {
     <div className="flex min-h-screen flex-col">
       <Header
         isLanding={isLanding}
-        onLogoClick={() => navigate("/")}
+        onLogoClick={() => navigate(langOf(location.pathname) === "de" ? "/de/redact" : "/")}
         onGetStarted={startFunnel}
       />
       <main className="flex-1">
@@ -68,6 +69,8 @@ function App() {
           <Route path="/" element={<LandingPage onGetStarted={startFunnel} />} />
           <Route path="/redact" element={<RedactFunnel funnel={funnel} />} />
           <Route path="/results" element={<ResultsRoute funnel={funnel} />} />
+          <Route path="/de/redact" element={<RedactFunnel funnel={funnel} />} />
+          <Route path="/de/results" element={<ResultsRoute funnel={funnel} />} />
           <Route path="/redact-pdf" element={<ToolPage slug="redact-pdf" onFile={startWithFile} />} />
           <Route path="/redact-bank-statement" element={<ToolPage slug="redact-bank-statement" onFile={startWithFile} />} />
           <Route path="/redact-word-document" element={<ToolPage slug="redact-word-document" onFile={startWithFile} />} />

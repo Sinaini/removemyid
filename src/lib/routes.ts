@@ -71,6 +71,11 @@ export const ROUTES: Record<string, RouteMeta> = {
     description: "Choose a file to redact. It never leaves your browser tab.",
     noindex: true,
   },
+  "/de/redact": {
+    title: "Datei schwärzen | RemoveMyID",
+    description: "Wählen Sie eine Datei zum Schwärzen. Sie verlässt Ihren Browser-Tab nicht.",
+    noindex: true,
+  },
 };
 
 export const NOT_FOUND_META: RouteMeta = {
@@ -87,6 +92,7 @@ export function metaFor(path: string): RouteMeta {
   if (Object.hasOwn(ROUTES, key)) return ROUTES[key];
   // Holds the user's own result, so there is nothing to pre-render or index.
   if (key === "/results") return { ...ROUTES["/redact"], title: "Your redacted file | RemoveMyID" };
+  if (key === "/de/results") return { ...ROUTES["/de/redact"], title: "Ihre geschwärzte Datei | RemoveMyID" };
   return NOT_FOUND_META;
 }
 

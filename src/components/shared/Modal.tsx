@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
+import { useI18n } from "../../hooks/useI18n";
 
 interface ModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function Modal({ isOpen, onClose, title, children }: ModalProps) {
+  const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -81,7 +83,7 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
       // Point at the real heading when there is one so screen readers announce
       // the visible title rather than a duplicate copy of it.
       aria-labelledby={title ? titleId : undefined}
-      aria-label={title ? undefined : "Dialog"}
+      aria-label={title ? undefined : t("Dialog")}
     >
       <div
         className="absolute inset-0 bg-black/60"
@@ -96,7 +98,7 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t("Close")}
           className="absolute top-4 right-4 rounded-lg p-1.5 text-ink-400 transition hover:bg-ink-800 hover:text-ink-50"
         >
           <X className="h-4 w-4" strokeWidth={2} />

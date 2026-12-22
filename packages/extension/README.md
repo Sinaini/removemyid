@@ -1,5 +1,7 @@
 # RemoveMyID: Private AI (browser extension)
 
+[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/removemyid-private-ai/ghapehbnadeoeopicgkfnnghmnpcfokg)
+
 Use ChatGPT, Claude, Gemini, Mistral, Perplexity, Copilot and DeepSeek
 without handing them personal data.
 

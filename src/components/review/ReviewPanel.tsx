@@ -3,6 +3,7 @@ import { Highlighter, Info, X } from "lucide-react";
 import type { ManualSpan, RedactionSummary, ReviewSection } from "../../types";
 import { CATEGORY_DEFS, findLiteralMatches, type CategoryGroup } from "@removemyid/core";
 import { buildSegments } from "../../lib/review/segments";
+import { useI18n } from "../../hooks/useI18n";
 
 // Written out in full rather than composed as `bg-cat-${group}/25`. Tailwind
 // scans source text for class names, so a name assembled at runtime is never
@@ -55,6 +56,7 @@ export default function ReviewPanel({
   onAddManual,
   onRemoveManual,
 }: ReviewPanelProps) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
 
@@ -160,10 +162,9 @@ export default function ReviewPanel({
     <div className="mt-6 rounded-2xl border border-ink-700 bg-ink-900/40">
       <div className="flex flex-wrap items-center gap-2 border-b border-ink-800 px-5 py-3">
         <Highlighter className="h-4 w-4 shrink-0 text-signal-400" strokeWidth={2} />
-        <p className="text-sm font-medium text-ink-100">Review the document</p>
+        <p className="text-sm font-medium text-ink-100">{t("Review the document")}</p>
         <p className="w-full text-xs text-ink-400 sm:w-auto sm:flex-1">
-          Click a highlight to keep it. Select any text to redact something we
-          missed.
+          {t("Click a highlight to keep it. Select any text to redact something we missed.")}
         </p>
       </div>
 
@@ -179,7 +180,7 @@ export default function ReviewPanel({
               onClick={() => commit("occurrence")}
               className="rounded-lg bg-signal-500 px-3 py-1.5 text-xs font-medium text-accent-ink transition hover:bg-signal-400 disabled:opacity-50"
             >
-              Redact this
+              {t("Redact this")}
             </button>
             {pending.occurrences > 1 && (
               <button
@@ -188,7 +189,7 @@ export default function ReviewPanel({
                 onClick={() => commit("all")}
                 className="rounded-lg border border-ink-700 px-3 py-1.5 text-xs font-medium text-ink-200 transition hover:bg-ink-800 disabled:opacity-50"
               >
-                Redact all {pending.occurrences}
+                {t("Redact all {n}", { n: pending.occurrences })}
               </button>
             )}
           </div>
@@ -208,8 +209,9 @@ export default function ReviewPanel({
               <p
                 className={`mb-2 font-sans font-medium text-ink-400 select-none ${index > 0 ? "mt-6" : ""}`}
               >
-                Page {section.page}
-                {section.source === "ocr" && ", read with text recognition"}
+                {section.source === "ocr"
+                  ? t("Page {page}, read with text recognition", { page: section.page })
+                  : t("Page {page}", { page: section.page })}
               </p>
             )}
             {segments.map((segment) =>
@@ -224,9 +226,17 @@ export default function ReviewPanel({
                       role="button"
                       tabIndex={0}
                       aria-pressed={!kept}
-                      aria-label={`${def.singular}: ${segment.text}. ${
-                        kept ? "Kept visible" : "Redacted"
-                      }. Activate to ${kept ? "redact" : "keep"} it.`}
+                      aria-label={
+                        kept
+                          ? t("{category}: {text}. Kept visible. Activate to redact it.", {
+                              category: t(def.singular),
+                              text: segment.text,
+                            })
+                          : t("{category}: {text}. Redacted. Activate to keep it.", {
+                              category: t(def.singular),
+                              text: segment.text,
+                            })
+                      }
                       onClick={() => onToggleItem(segment.item!.id)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {
@@ -259,8 +269,9 @@ export default function ReviewPanel({
       {manualSpans.length > 0 && (
         <div className="border-t border-ink-800 px-5 py-3">
           <p className="text-xs font-medium text-ink-300">
-            You marked {manualSpans.length}{" "}
-            {manualSpans.length === 1 ? "value" : "values"}
+            {manualSpans.length === 1
+              ? t("You marked 1 value")
+              : t("You marked {n} values", { n: manualSpans.length })}
           </p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {manualSpans.map((span) => (
@@ -272,12 +283,12 @@ export default function ReviewPanel({
                   {truncate(span.text, 28)}
                 </span>
                 {span.scope === "all" && (
-                  <span className="text-[10px] text-ink-400">all</span>
+                  <span className="text-[10px] text-ink-400">{t("all")}</span>
                 )}
                 <button
                   type="button"
                   onClick={() => onRemoveManual(span.id)}
-                  aria-label={`Stop redacting ${span.text}`}
+                  aria-label={t("Stop redacting {text}", { text: span.text })}
                   className="rounded-full p-0.5 text-ink-400 transition hover:bg-ink-700 hover:text-danger-400"
                 >
                   <X className="h-3 w-3" strokeWidth={2} />
@@ -290,8 +301,7 @@ export default function ReviewPanel({
 
       <p className="flex items-start gap-2 border-t border-ink-800 px-5 py-3 text-xs text-ink-400">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-        This is the text the detectors read. Anything highlighted is removed from
-        the file you download.
+        {t("This is the text the detectors read. Anything highlighted is removed from the file you download.")}
       </p>
     </div>
   );

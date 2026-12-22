@@ -1,8 +1,9 @@
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, WifiOff } from "lucide-react";
+import { ArrowRight, PanelTop, WifiOff } from "lucide-react";
 import GithubIcon from "../shared/GithubIcon";
 import { trackEvent } from "../../lib/analytics";
+import { CHROME_STORE_URL } from "../../lib/links";
 
 // The demo pulls in the NLP engine, so it loads after the hero text paints.
 const AiDemo = lazy(() => import("./AiDemo"));
@@ -72,6 +73,16 @@ export default function Hero({ onGetStarted }: HeroProps) {
             <WifiOff className="h-3.5 w-3.5 text-signal-400" strokeWidth={2} />
             Runs on your device. There is no server to send your data to.
           </div>
+          <a
+            href={CHROME_STORE_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => trackEvent("chrome_store_clicked", { location: "hero" })}
+            className="inline-flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900/60 px-4 py-1.5 text-xs font-medium text-ink-300 transition hover:border-ink-600 hover:text-ink-50"
+          >
+            <PanelTop className="h-3.5 w-3.5 text-signal-400" strokeWidth={2} />
+            Get the extension on the Chrome Web Store
+          </a>
           <a
             href="https://github.com/Sinaini/removemyid"
             target="_blank"

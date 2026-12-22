@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, SquareDashedMousePointer, X } from "lucide-react";
 import type { ManualRegion } from "../../types";
 import { regionFromCorners } from "../../lib/pipeline/regions";
+import { useI18n } from "../../hooks/useI18n";
 
 interface RegionEditorProps {
   /** The finished pages, exactly as they are in the download. */
@@ -41,6 +42,7 @@ export default function RegionEditor({
   onAdd,
   onRemove,
 }: RegionEditorProps) {
+  const { t } = useI18n();
   const [index, setIndex] = useState(0);
   // Off by default, because a page that captures drags can't be scrolled past on
   // a phone.
@@ -85,10 +87,9 @@ export default function RegionEditor({
     <div className="mt-6 rounded-2xl border border-ink-700 bg-ink-900/40">
       <div className="flex flex-wrap items-center gap-3 border-b border-ink-800 px-5 py-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-ink-100">Cover anything else</p>
+          <p className="text-sm font-medium text-ink-100">{t("Cover anything else")}</p>
           <p className="text-xs text-ink-400">
-            Draw a box over a signature, a face or handwriting. This is the page as it will be
-            downloaded.
+            {t("Draw a box over a signature, a face or handwriting. This is the page as it will be downloaded.")}
           </p>
         </div>
         <button
@@ -102,7 +103,7 @@ export default function RegionEditor({
           }`}
         >
           <SquareDashedMousePointer className="h-3.5 w-3.5" strokeWidth={2} />
-          {drawing ? "Done drawing" : "Draw boxes"}
+          {drawing ? t("Done drawing") : t("Draw boxes")}
         </button>
       </div>
 
@@ -131,7 +132,7 @@ export default function RegionEditor({
           {url && (
             <img
               src={url}
-              alt={paged ? `Page ${page} of the redacted file` : "The redacted image"}
+              alt={paged ? t("Page {page} of the redacted file", { page }) : t("The redacted image")}
               draggable={false}
               className="block w-full"
             />
@@ -149,7 +150,7 @@ export default function RegionEditor({
                   // Otherwise pressing the button also starts a new box under it.
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={() => onRemove(region.id)}
-                  aria-label="Remove this box"
+                  aria-label={t("Remove this box")}
                   className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white p-1 text-black disabled:opacity-50"
                 >
                   <X className="h-3 w-3" strokeWidth={3} />
@@ -163,10 +164,12 @@ export default function RegionEditor({
         <div className="mt-3 flex items-center justify-between text-xs text-ink-400">
           <span role="status">
             {isUpdating
-              ? "Updating…"
-              : regions.length > 0
-                ? `${regions.length} ${regions.length === 1 ? "box" : "boxes"} drawn`
-                : ""}
+              ? t("Updating…")
+              : regions.length === 0
+                ? ""
+                : regions.length === 1
+                  ? t("1 box drawn")
+                  : t("{n} boxes drawn", { n: regions.length })}
           </span>
           {pages.length > 1 && (
             <div className="flex items-center gap-1">
@@ -174,19 +177,19 @@ export default function RegionEditor({
                 type="button"
                 onClick={() => setIndex(current - 1)}
                 disabled={current === 0}
-                aria-label="Previous page"
+                aria-label={t("Previous page")}
                 className="rounded-lg p-1.5 transition hover:bg-ink-800 hover:text-ink-50 disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={2} />
               </button>
               <span>
-                Page {current + 1} of {pages.length}
+                {t("Page {page} of {total}", { page: current + 1, total: pages.length })}
               </span>
               <button
                 type="button"
                 onClick={() => setIndex(current + 1)}
                 disabled={current === pages.length - 1}
-                aria-label="Next page"
+                aria-label={t("Next page")}
                 className="rounded-lg p-1.5 transition hover:bg-ink-800 hover:text-ink-50 disabled:opacity-40"
               >
                 <ChevronRight className="h-4 w-4" strokeWidth={2} />

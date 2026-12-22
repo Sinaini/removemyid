@@ -4,6 +4,7 @@ import { AlertCircle, Upload } from "lucide-react";
 import type { UploadedFile } from "../../types";
 import { trackEvent } from "../../lib/analytics";
 import { generateId } from "../../lib/id";
+import { useI18n } from "../../hooks/useI18n";
 
 const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25MB
 
@@ -13,7 +14,8 @@ interface FileDropzoneProps {
   onFile: (file: UploadedFile) => void;
 }
 
-export default function FileDropzone({ label = "Drag & drop a file, or click to browse", onFile }: FileDropzoneProps) {
+export default function FileDropzone({ label, onFile }: FileDropzoneProps) {
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
 
   const onDrop = useCallback(
@@ -23,8 +25,8 @@ export default function FileDropzone({ label = "Drag & drop a file, or click to 
         trackEvent("file_rejected", { reason: reason.code });
         setError(
           reason.code === "file-too-large"
-            ? "That file is larger than 25 MB. Try a smaller file."
-            : "Unsupported file type. Please upload a text, CSV, JSON, Markdown, HTML, PDF, Word (.docx), or image file."
+            ? t("That file is larger than 25 MB. Try a smaller file.")
+            : t("Unsupported file type. Please upload a text, CSV, JSON, Markdown, HTML, PDF, Word (.docx), or image file.")
         );
         return;
       }
@@ -35,7 +37,7 @@ export default function FileDropzone({ label = "Drag & drop a file, or click to 
         onFile({ file, id: generateId() });
       }
     },
-    [onFile]
+    [onFile, t]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -82,12 +84,11 @@ export default function FileDropzone({ label = "Drag & drop a file, or click to 
         </div>
         <p className="text-base font-medium text-ink-50">
           {isDragActive
-            ? "Drop your file here"
-            : label}
+            ? t("Drop your file here")
+            : (label ?? t("Drag & drop a file, or click to browse"))}
         </p>
         <p className="mt-1 text-sm text-ink-400">
-          Supports .txt, .csv, .json, .md, .html, .pdf, .docx, .jpg, .png and .webp —
-          up to 25 MB
+          {t("Supports .txt, .csv, .json, .md, .html, .pdf, .docx, .jpg, .png and .webp — up to 25 MB")}
         </p>
       </div>
 

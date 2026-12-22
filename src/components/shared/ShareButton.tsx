@@ -2,14 +2,10 @@ import { useState } from "react";
 import { Share2, Check } from "lucide-react";
 import { trackEvent } from "../../lib/analytics";
 import { copyToClipboard } from "../../lib/clipboard";
+import { useI18n } from "../../hooks/useI18n";
 import Modal from "./Modal";
 
 const SHARE_URL = "https://www.removemyid.com";
-const SHARE_DATA = {
-  title: "RemoveMyID",
-  text: "Redact personal info from your files, 100% in your browser.",
-  url: SHARE_URL,
-};
 
 const DEFAULT_CLASSNAME =
   "inline-flex items-center gap-2 rounded-lg border border-ink-700 px-5 py-2.5 text-sm font-medium text-ink-200 transition hover:bg-ink-800 hover:text-ink-50";
@@ -19,16 +15,22 @@ interface ShareButtonProps {
 }
 
 export default function ShareButton({ className }: ShareButtonProps) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
 
   const handleShare = async () => {
+    const data = {
+      title: "RemoveMyID",
+      text: t("Redact personal info from your files, 100% in your browser."),
+      url: SHARE_URL,
+    };
     // canShare tells us the payload is actually acceptable; `navigator.share`
     // existing does not (some browsers expose it but reject a url-only share),
     // and a rejection there would silently do nothing at all.
-    if (navigator.share && navigator.canShare?.(SHARE_DATA) !== false) {
+    if (navigator.share && navigator.canShare?.(data) !== false) {
       try {
-        await navigator.share(SHARE_DATA);
+        await navigator.share(data);
         trackEvent("share_clicked", { method: "native_share" });
         return;
       } catch {
@@ -62,12 +64,12 @@ export default function ShareButton({ className }: ShareButtonProps) {
         {copied ? (
           <>
             <Check className="h-4 w-4" strokeWidth={2} />
-            Link copied!
+            {t("Link copied!")}
           </>
         ) : (
           <>
             <Share2 className="h-4 w-4" strokeWidth={2} />
-            Share RemoveMyID
+            {t("Share RemoveMyID")}
           </>
         )}
       </button>
@@ -75,10 +77,10 @@ export default function ShareButton({ className }: ShareButtonProps) {
       <Modal
         isOpen={fallbackUrl !== null}
         onClose={() => setFallbackUrl(null)}
-        title="Copy this link"
+        title={t("Copy this link")}
       >
         <p className="text-sm text-ink-300">
-          Your browser wouldn't let us copy for you — here's the link.
+          {t("Your browser wouldn't let us copy for you — here's the link.")}
         </p>
         <input
           readOnly

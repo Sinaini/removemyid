@@ -4,6 +4,8 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 import { createVault } from "@removemyid/core";
 import { professionBySlug } from "../../lib/professions";
 import NotFoundPage from "./NotFoundPage";
+import { trackEvent } from "../../lib/analytics";
+import { CHROME_STORE_URL } from "../../lib/links";
 import WaitlistForm from "../shared/WaitlistForm";
 
 export default function ProfessionPage() {
@@ -55,12 +57,15 @@ export default function ProfessionPage() {
       </ul>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-        <Link
-          to="/ai"
+        <a
+          href={CHROME_STORE_URL}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => trackEvent("chrome_store_clicked", { location: `for-${profession.slug}` })}
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-signal-500 px-6 py-3 text-sm font-medium text-accent-ink transition hover:bg-signal-400"
         >
-          Get the free tools <ArrowRight className="h-4 w-4" strokeWidth={2} />
-        </Link>
+          Add to Chrome, free <ArrowRight className="h-4 w-4" strokeWidth={2} />
+        </a>
         <Link
           to="/redact"
           className="inline-flex items-center justify-center rounded-lg border border-ink-700 px-6 py-3 text-sm font-medium text-ink-100 transition hover:border-ink-500"

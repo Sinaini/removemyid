@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 const ssr = join(root, "dist-ssr");
 
-const { ROUTES, SITE_URL, canonicalUrl, metaFor, render } = await import(
+const { ROUTES, SITE_URL, canonicalUrl, langOf, metaFor, render } = await import(
   pathToFileURL(join(ssr, "entry-server.js")).href
 );
 const template = await readFile(join(dist, "app.html"), "utf8");
@@ -43,7 +43,8 @@ async function page(path) {
         '<meta name="twitter:card" content="summary" />',
       ];
 
-  let html = swap(template, /<title>[^<]*<\/title>/, `<title>${escape(title)}</title>\n    ${tags.join("\n    ")}`);
+  let html = swap(template, /<html lang="en">/, `<html lang="${langOf(path)}">`);
+  html = swap(html, /<title>[^<]*<\/title>/, `<title>${escape(title)}</title>\n    ${tags.join("\n    ")}`);
   html = swap(
     html,
     /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
