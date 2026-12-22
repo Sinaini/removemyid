@@ -1,6 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ShieldCheck, MessageSquareText, ListChecks, Code } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  Cloud,
+  Code,
+  Fingerprint,
+  House,
+  ListChecks,
+  MessageSquareText,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { trackEvent } from "../../lib/analytics";
 
@@ -48,6 +60,58 @@ function RequestPair() {
       <p className="text-center text-xs text-ink-400 sm:col-span-2">
         Assist answers “Noa isn't home yet. She left at 8:10.” The real name is put back before you hear it.
       </p>
+    </div>
+  );
+}
+
+function Stop({ icon: Icon, name, note, accent }: { icon: LucideIcon; name: string; note: string; accent?: boolean }) {
+  return (
+    <div className="flex shrink-0 flex-col items-center text-center lg:w-32">
+      <div
+        className={`flex h-16 w-16 items-center justify-center rounded-2xl ${
+          accent ? "bg-signal-500 text-accent-ink" : "border border-ink-700 bg-ink-900 text-ink-200"
+        }`}
+      >
+        <Icon className="h-8 w-8" strokeWidth={1.75} aria-hidden />
+      </div>
+      <p className="mt-3 text-sm font-semibold text-ink-50">{name}</p>
+      <p className="mt-0.5 text-xs text-ink-400">{note}</p>
+    </div>
+  );
+}
+
+/** The question and the answer between two stops: down/up on phones, right/left on wider screens. */
+function Exchange({ question, answer }: { question: ReactNode; answer: ReactNode }) {
+  const arrow = "h-4 w-4 shrink-0 text-signal-400";
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-3 text-sm text-ink-200">
+      <p className="flex items-center justify-center gap-2">
+        <span className="lg:whitespace-nowrap">{question}</span>
+        <ArrowDown className={`${arrow} lg:-rotate-90`} strokeWidth={2} aria-hidden />
+      </p>
+      <p className="flex items-center justify-center gap-2">
+        <ArrowUp className={`${arrow} lg:-rotate-90`} strokeWidth={2} aria-hidden />
+        <span className="lg:whitespace-nowrap">{answer}</span>
+      </p>
+    </div>
+  );
+}
+
+/** Where the swap happens: everything inside the dashed line is the user's own network. */
+function NetworkDiagram() {
+  return (
+    <div className="mt-10 flex flex-col items-center gap-6 lg:flex-row lg:gap-4">
+      <div className="relative flex w-full flex-col items-center gap-6 rounded-2xl border-2 border-dashed border-ink-600 px-5 pb-8 pt-12 lg:w-auto lg:flex-[1.6] lg:flex-row lg:gap-3">
+        <p className="absolute left-5 top-4 text-xs font-medium text-ink-400">Your network</p>
+        <Stop icon={House} name="Home Assistant" note="Knows your family" />
+        <Exchange question="“Is Noa home yet?”" answer="“Noa is still out.”" />
+        <Stop icon={Fingerprint} name="RemoveMyID" note="Swaps the names" accent />
+      </div>
+      <Exchange
+        question={<>“Is <Token>[TERM_1]</Token> home yet?”</>}
+        answer={<>“<Token>[TERM_1]</Token> is still out.”</>}
+      />
+      <Stop icon={Cloud} name="Cloud AI" note="Never sees “Noa”" />
     </div>
   );
 }
@@ -221,11 +285,14 @@ export default function HomeAssistantPage() {
         </div>
       </section>
 
-      <section className="mt-32">
-        <TaglineReveal text="The model hears about [PERSON_1]. You still hear about Dana." />
+      <section className="mt-24">
+        <h2 className="text-center text-2xl font-semibold tracking-tight text-ink-50">
+          The swap happens before anything leaves home
+        </h2>
+        <NetworkDiagram />
       </section>
 
-      <section className="mt-32">
+      <section className="mt-24">
         <h2 className="text-center text-2xl font-semibold tracking-tight text-ink-50">Set up in about five minutes</h2>
         <ol className="mt-10 grid gap-5 md:grid-cols-3">
           {STEPS.map(({ title, body }, i) => (
@@ -264,7 +331,11 @@ export default function HomeAssistantPage() {
         </div>
       </section>
 
-      <section className="mt-24 rounded-2xl border border-ink-800 bg-ink-900/40 p-8 text-center sm:p-12">
+      <section className="mt-32">
+        <TaglineReveal text="The model hears about [PERSON_1]. You still hear about Dana." />
+      </section>
+
+      <section className="mt-32 rounded-2xl border border-ink-800 bg-ink-900/40 p-8 text-center sm:p-12">
         <h2 className="text-2xl font-semibold tracking-tight text-ink-50 [text-wrap:balance]">
           Keep your household out of the cloud's logs
         </h2>
