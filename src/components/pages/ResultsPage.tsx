@@ -1,5 +1,5 @@
 import { AlertCircle, Loader2, Star } from "lucide-react";
-import type { ManualSpan, RedactionSummary, ReplacementMode, ReviewSection } from "../../types";
+import type { ManualRegion, ManualSpan, RedactionSummary, ReplacementMode, ReviewSection } from "../../types";
 import StepLayout from "../layout/StepLayout";
 import RedactionSummaryPanel from "../landing/RedactionSummaryPanel";
 import FeedbackButton from "../shared/FeedbackButton";
@@ -7,6 +7,7 @@ import ShareButton from "../shared/ShareButton";
 import WarningPanel from "../shared/WarningPanel";
 import ReplacementModePicker from "../shared/ReplacementModePicker";
 import ReviewPanel from "../review/ReviewPanel";
+import RegionEditor from "../review/RegionEditor";
 import { trackEvent } from "../../lib/analytics";
 import type { RedactionProgress, RedactionWarning } from "../../hooks/useRedactionFunnel";
 
@@ -22,6 +23,12 @@ interface ResultsPageProps {
   isRasterOutput: boolean;
   onReplacementModeChange: (mode: ReplacementMode) => void;
   review: readonly ReviewSection[];
+  /** Finished pages, for formats that are flattened to images. */
+  pages: readonly Blob[];
+  paged: boolean;
+  regions: readonly ManualRegion[];
+  onAddRegion: (region: Omit<ManualRegion, "id">) => void;
+  onRemoveRegion: (id: string) => void;
   progress: RedactionProgress | null;
   canPreview: boolean;
   onCancel: () => void;
@@ -48,6 +55,11 @@ export default function ResultsPage({
   isRasterOutput,
   onReplacementModeChange,
   review,
+  pages,
+  paged,
+  regions,
+  onAddRegion,
+  onRemoveRegion,
   progress,
   canPreview,
   onCancel,
@@ -146,6 +158,17 @@ export default function ResultsPage({
               onToggleItem={onRemoveItem}
               onAddManual={onAddManual}
               onRemoveManual={onRemoveManual}
+            />
+          )}
+
+          {pages.length > 0 && (
+            <RegionEditor
+              pages={pages}
+              paged={paged}
+              regions={regions}
+              isUpdating={isUpdating}
+              onAdd={onAddRegion}
+              onRemove={onRemoveRegion}
             />
           )}
 

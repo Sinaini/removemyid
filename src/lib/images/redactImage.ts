@@ -1,5 +1,6 @@
 import { recognizeCached } from "./ocrCache";
 import { ocrBoxesForMatch } from "./ocrText";
+import { regionBoxes } from "../pipeline/regions";
 import { decodeImage } from "./decodeImage";
 import { encodeCanvas } from "./encodeImage";
 import { createClampedCanvas, releaseCanvas } from "./canvas";
@@ -10,6 +11,7 @@ import {
   excludeMatches,
 } from "@removemyid/core";
 import type {
+  ManualRegion,
   ManualSpan,
   ReviewSection,
   RedactionOptions,
@@ -31,6 +33,8 @@ export interface ProcessedImage {
   extension: string;
   warnings: ImageWarning[];
   review: ReviewSection[];
+  /** The finished image, for drawing on. */
+  pages: Blob[];
 }
 
 export interface RedactImageOptions {
@@ -42,6 +46,7 @@ export interface RedactImageOptions {
    */
   replacementMode?: ReplacementMode;
   manualSpans?: readonly ManualSpan[];
+  regions?: readonly ManualRegion[];
 }
 
 /** Mean OCR confidence below this means the recognised text is unreliable. */
@@ -53,7 +58,7 @@ export async function redactImageFile(
   excludedIds?: ReadonlySet<string>,
   runOptions: RedactImageOptions = {}
 ): Promise<ProcessedImage> {
-  const { signal, onProgress, replacementMode: mode = "redacted", manualSpans } = runOptions;
+  const { signal, onProgress, replacementMode: mode = "redacted", manualSpans, regions } = runOptions;
   const warnings: ImageWarning[] = [];
 
   onProgress?.({ stage: "Reading the image" });
@@ -69,7 +74,8 @@ export async function redactImageFile(
     // "success" summary. Allocating through createClampedCanvas makes that
     // impossible.
     const clamped = createClampedCanvas(decoded.width, decoded.height);
-    canvas = clamped.canvas;
+    const surface = clamped.canvas;
+    canvas = surface;
     const ctx = clamped.ctx;
 
     if (clamped.scale < 1) {
@@ -91,7 +97,7 @@ export async function redactImageFile(
     // OCR runs on the already-scaled canvas, so the word boxes it returns are
     // in output coordinates. Recognising the full-size image and rescaling the
     // boxes afterwards would add a whole class of off-by-scale misplacement.
-    const { text, words, meanConfidence } = await recognizeCached(file, 0, canvas);
+    const { text, words, meanConfidence } = await recognizeCached(file, 0, () => surface);
     throwIfAborted(signal);
 
     if (words.length > 0 && meanConfidence < LOW_CONFIDENCE_MEAN) {
@@ -113,6 +119,10 @@ export async function redactImageFile(
       }
     }
 
+    for (const box of regionBoxes(regions, 0, canvas.width, canvas.height)) {
+      ctx.fillRect(box.x, box.y, box.width, box.height);
+    }
+
     onProgress?.({ stage: "Saving the image" });
     const encoded = await encodeCanvas(canvas, file.type || "image/png");
 
@@ -129,6 +139,7 @@ export async function redactImageFile(
       extension: encoded.extension,
       warnings,
       review: [{ page: 0, source: "ocr", text }],
+      pages: [encoded.blob],
     };
   } finally {
     decoded.release();

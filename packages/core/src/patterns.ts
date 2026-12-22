@@ -265,5 +265,16 @@ export function findAccountNumbers(text: string): PIIMatch[] {
     if (ISO_DATE_SHAPE_RE.test(match[0])) return false;
     if (NUMERIC_DATE_SHAPE_RE.test(match[0])) return false;
     return match[0].replace(/\D/g, "").length >= 9;
-  });
+  }).map((match) => wholeToken(match, text));
+}
+
+/**
+ * Take in letters attached to a number. Covering only the digits of a member ID
+ * such as "BCB778104455X" left "BCB" and "X" on the page.
+ */
+function wholeToken(match: PIIMatch, text: string): PIIMatch {
+  let { start, end } = match;
+  while (start > 0 && /[A-Za-z0-9]/.test(text[start - 1])) start -= 1;
+  while (end < text.length && /[A-Za-z0-9]/.test(text[end])) end += 1;
+  return { ...match, start, end, text: text.slice(start, end) };
 }

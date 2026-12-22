@@ -68,6 +68,13 @@ describe("values that used to leak", () => {
   });
 });
 
+describe("codes with letters attached", () => {
+  it.each([
+    ["Member ID:\tBCB778104455X", "Member ID:\t[NUMBER]"],
+    ["ref BCB778104455X here", "ref [NUMBER] here"],
+  ])("covers all of %s", (input, expected) => expect(label(input)).toBe(expected));
+});
+
 describe("over-redaction", () => {
   it.each(["the 2023-2024 season", "password: required", "Your passport expired", "version 2024.12.1"])(
     "leaves %s alone",
@@ -100,4 +107,25 @@ describe("hints", () => {
     ["product_name", undefined],
     ["amount", undefined],
   ])("reads the field %s", (name, category) => expect(hintForField(name)?.category).toBe(category));
+});
+
+describe("Hebrew", () => {
+  it.each([
+    ["פגשתי את דנה כהן אתמול", "פגשתי את [NAME] אתמול"],
+    ["המסמך נמסר לנועה בבוקר", "המסמך נמסר ל[NAME] בבוקר"],
+    ['נבדק על ידי ד"ר רונית זילבר', 'נבדק על ידי ד"ר [NAME]'],
+    ["הרופאה: ד\"ר אוריאת ברקאי", 'הרופאה: ד"ר [NAME]'],
+    ["איש קשר לשעת חירום: לאורה כהן, טלפון: 054-111-2233", "איש קשר לשעת חירום: [NAME], טלפון: [PHONE]"],
+    ["נולד בחיפה", "נולד ב[ADDRESS]"],
+  ])("%s", (input, expected) => expect(label(input)).toBe(expected));
+
+  it.each(["האור בסלון דולק", "גיל המטופל לא ידוע", "שלום לכולם, הנה הדוח", "דוח מעבדה מסכם"])(
+    "leaves ordinary words alone: %s",
+    (text) => expect(label(text)).toBe(text)
+  );
+});
+
+it("does not take German and French function words for places or people", () => {
+  expect(label("Der Befund ist gut und wird an den Arzt gesendet")).not.toMatch(/\[/);
+  expect(label("un centre de santé")).not.toMatch(/\[/);
 });

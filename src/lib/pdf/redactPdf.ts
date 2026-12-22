@@ -1,16 +1,18 @@
-import "./pdfjsSetup";
+import { getPdfWorker } from "./pdfjsSetup";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { PDFDocument as PdfLibDocument } from "pdf-lib";
 import { extractPageText } from "./extractPageText";
 import { assessTextLayer, shouldOcr } from "./textDensity";
-import { fillQuad } from "./geometry";
+import { fillQuad, type Quad } from "./geometry";
 import { canvasMeasurer, quadsForMatch } from "./boxes";
-import { encodePage, pickEncoding } from "./encodePage";
+import { encodePage, pickEncoding, type PageEncoding } from "./encodePage";
+import { addImagePage } from "./embedPage";
+import { regionBoxes } from "../pipeline/regions";
 import { recognizeCached } from "../images/ocrCache";
 import { ocrBoxesForMatch } from "../images/ocrText";
 import { readFormFields } from "./formFields";
 import { hintsFromFields } from "../pipeline/fragments";
-import { createClampedCanvas, releaseCanvas } from "../images/canvas";
+import { clampScale, createClampedCanvas, releaseCanvas } from "../images/canvas";
 import { throwIfAborted } from "../pipeline/abort";
 import {
   findDocumentMatches,
@@ -18,6 +20,7 @@ import {
   mergeSummaries,
 } from "@removemyid/core";
 import type {
+  ManualRegion,
   ManualSpan,
   RedactedItem,
   ReviewSection,
@@ -27,6 +30,13 @@ import type {
 } from "../../types";
 
 const RENDER_SCALE = 2;
+
+/**
+ * Finished pages, with the boxes each was drawn with. Every edit on the review
+ * screen re-runs the document, and rendering is nearly all of the cost, so a page
+ * whose boxes haven't changed is reused as it is.
+ */
+const pageCache = new WeakMap<File, Map<number, { boxes: string; encoding: PageEncoding }>>();
 
 export type PdfWarningCode =
   | "scanned-page"
@@ -46,6 +56,8 @@ export interface ProcessedPdf {
   warnings: PdfWarning[];
   /** The text read from each page, for the review screen. */
   review: ReviewSection[];
+  /** Each finished page as an image, for drawing on. */
+  pages: Blob[];
 }
 
 export interface RedactPdfOptions {
@@ -59,6 +71,7 @@ export interface RedactPdfOptions {
    */
   replacementMode?: ReplacementMode;
   manualSpans?: readonly ManualSpan[];
+  regions?: readonly ManualRegion[];
 }
 
 /**
@@ -76,14 +89,14 @@ export async function redactPdfFile(
   excludedIds?: ReadonlySet<string>,
   runOptions: RedactPdfOptions = {}
 ): Promise<ProcessedPdf> {
-  const { signal, onProgress, replacementMode = "redacted", manualSpans } = runOptions;
+  const { signal, onProgress, replacementMode = "redacted", manualSpans, regions } = runOptions;
 
   // Created once for the whole document, before the page loop, so a pseudonym
   // means the same person on page 1 and page 9.
   const context = createRedactionContext(replacementMode);
 
   const bytes = await file.arrayBuffer();
-  const loadingTask = getDocument({ data: bytes });
+  const loadingTask = getDocument({ data: bytes, worker: getPdfWorker() });
   // Without this, cancelling leaves pdf.js parsing in its own worker long after
   // the UI has moved on.
   const onAbort = () => void loadingTask.destroy();
@@ -91,6 +104,11 @@ export async function redactPdfFile(
 
   const warnings: PdfWarning[] = [];
   const review: ReviewSection[] = [];
+  const pages: Blob[] = [];
+  const finished = pageCache.get(file) ?? new Map<number, { boxes: string; encoding: PageEncoding }>();
+  pageCache.set(file, finished);
+  const measuring = createClampedCanvas(1, 1);
+  const measurer = canvasMeasurer(measuring.ctx);
 
   try {
     const pdf = await loadingTask.promise.catch((error: unknown) => {
@@ -112,14 +130,10 @@ export async function redactPdfFile(
 
       try {
         const baseViewport = page.getViewport({ scale: 1 });
-        // The clamp lives in createClampedCanvas, so the render scale is chosen
-        // against the same ceiling the canvas will actually be allocated with.
+        // The render scale is chosen against the same ceiling the canvas will
+        // actually be allocated with.
         const wanted = page.getViewport({ scale: RENDER_SCALE });
-        const clamped = createClampedCanvas(wanted.width, wanted.height);
-        canvas = clamped.canvas;
-        const ctx = clamped.ctx;
-
-        const scale = RENDER_SCALE * clamped.scale;
+        const scale = RENDER_SCALE * clampScale(wanted.width, wanted.height);
         const viewport = page.getViewport({ scale });
 
         const pageText = await extractPageText(page, viewport);
@@ -129,22 +143,36 @@ export async function redactPdfFile(
         const items = [...pageText.items, ...form.items];
         throwIfAborted(signal);
 
-        // "print" intent avoids pdf.js's interactive rendering path, which can
-        // stall indefinitely on a backgrounded/inactive tab.
-        const renderTask = page.render({
-          canvas: null,
-          canvasContext: ctx,
-          viewport,
-          intent: "print",
-        });
-        const cancelRender = () => renderTask.cancel();
-        signal?.addEventListener("abort", cancelRender, { once: true });
-        try {
-          await renderTask.promise;
-        } finally {
-          signal?.removeEventListener("abort", cancelRender);
-        }
-        throwIfAborted(signal);
+        // Rendered at most once per page, and not at all when the page can be
+        // reused from an earlier run.
+        let rendered: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null = null;
+        const render = async () => {
+          if (rendered) return rendered;
+          const surface = createClampedCanvas(wanted.width, wanted.height);
+          canvas = surface.canvas;
+          // "print" intent avoids pdf.js's interactive rendering path, which can
+          // stall indefinitely on a backgrounded/inactive tab.
+          const renderTask = page.render({
+            canvas: null,
+            canvasContext: surface.ctx,
+            viewport,
+            intent: "print",
+          });
+          const cancelRender = () => renderTask.cancel();
+          signal?.addEventListener("abort", cancelRender, { once: true });
+          try {
+            await renderTask.promise;
+          } catch (error) {
+            // pdf.js rejects with its own error type when a render is cancelled.
+            throwIfAborted(signal);
+            throw error;
+          } finally {
+            signal?.removeEventListener("abort", cancelRender);
+          }
+          throwIfAborted(signal);
+          rendered = surface;
+          return surface;
+        };
 
         const density = assessTextLayer(pageText.items, viewport);
 
@@ -159,7 +187,7 @@ export async function redactPdfFile(
             current: pageNum,
             total: pdf.numPages,
           });
-          ocr = await recognizeCached(file, pageNum, canvas);
+          ocr = await recognizeCached(file, pageNum, async () => (await render()).canvas);
           throwIfAborted(signal);
           warnings.push({
             code: "scanned-page",
@@ -169,8 +197,9 @@ export async function redactPdfFile(
           });
         }
 
-        ctx.fillStyle = "#000000";
-        const measurer = canvasMeasurer(ctx);
+        const quads: Quad[] = [];
+        const addBox = (x0: number, y0: number, x1: number, y1: number) =>
+          quads.push([x0, y0, x1, y0, x1, y1, x0, y1]);
 
         // Items the text layer reported, by value, so the OCR pass can tell which
         // of its findings are genuinely new.
@@ -196,9 +225,9 @@ export async function redactPdfFile(
             reported.set(key, [...(reported.get(key) ?? []), item]);
             if (item.kept) continue;
 
-            const { quads, usedWholeRun } = quadsForMatch(measurer, item, items, styles);
-            if (usedWholeRun) anyWholeRun = true;
-            for (const quad of quads) fillQuad(ctx, quad);
+            const boxes = quadsForMatch(measurer, item, items, styles);
+            if (boxes.usedWholeRun) anyWholeRun = true;
+            quads.push(...boxes.quads);
           }
           if (anyWholeRun) {
             warnings.push({
@@ -239,26 +268,31 @@ export async function redactPdfFile(
           for (const item of summary.items) {
             if (item.kept) continue;
             for (const box of ocrBoxesForMatch(item, ocr.words)) {
-              ctx.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
+              addBox(box.x0, box.y0, box.x1, box.y1);
             }
           }
         }
 
-        const encoding = await encodePage(canvas, pickEncoding(canvas, density.looksScanned));
-        const image =
-          encoding.kind === "jpeg"
-            ? await outDoc.embedJpg(encoding.bytes)
-            : await outDoc.embedPng(encoding.bytes);
+        for (const box of regionBoxes(regions, pageNum, viewport.width, viewport.height)) {
+          addBox(box.x, box.y, box.x + box.width, box.y + box.height);
+        }
 
-        const pageWidthPt = baseViewport.width;
-        const pageHeightPt = baseViewport.height;
-        const outPage = outDoc.addPage([pageWidthPt, pageHeightPt]);
-        outPage.drawImage(image, {
-          x: 0,
-          y: 0,
-          width: pageWidthPt,
-          height: pageHeightPt,
-        });
+        const boxes = JSON.stringify(quads);
+        const known = finished.get(pageNum);
+        let encoding: PageEncoding;
+        if (known?.boxes === boxes) {
+          encoding = known.encoding;
+        } else {
+          const surface = await render();
+          surface.ctx.fillStyle = "#000000";
+          for (const quad of quads) fillQuad(surface.ctx, quad);
+          encoding = await encodePage(surface.canvas, pickEncoding(surface.canvas, density.looksScanned));
+          throwIfAborted(signal);
+          finished.set(pageNum, { boxes, encoding });
+        }
+        pages.push(new Blob([new Uint8Array(encoding.bytes)], { type: encoding.mimeType }));
+
+        await addImagePage(outDoc, encoding, baseViewport.width, baseViewport.height);
       } finally {
         // A 4096x4096 canvas is ~67MB. Without releasing each page's surface,
         // a long document accumulates hundreds of megabytes and crashes the tab
@@ -279,10 +313,11 @@ export async function redactPdfFile(
       });
     }
 
-    return { blob, summary: mergeSummaries(pageSummaries), warnings, review };
+    return { blob, summary: mergeSummaries(pageSummaries), warnings, review, pages };
   } finally {
     signal?.removeEventListener("abort", onAbort);
-    // Each run parses the file again, so its worker has to be shut down.
+    releaseCanvas(measuring.canvas);
+    // Each run parses the file again, so this copy of it has to be freed.
     void loadingTask.destroy();
   }
 }

@@ -1,5 +1,6 @@
 import type { PIICategory, PIIMatch } from "./types";
 import { execAll } from "./scan";
+import { findTitledHebrewPeople, HEBREW_TITLE } from "./hebrew";
 
 // Values a document labels for us: "Patient name: Xiomara Okonkwo", an "MRN:"
 // line, a CSV column called "Last name", a JSON key called "date_of_birth".
@@ -24,7 +25,7 @@ const NAME_LABEL =
   `(?:${L}(?:(?:${PERSON_ROLE})${SP}(?:full${SP})?name|(?:first|last|full|middle|maiden|given|family|legal|preferred)${SP}names?|surname|` +
   `${PERSON_ROLE}|attn|signed by|prepared by|` +
   `prénom|nom de famille|nom du patient|nachname|vorname|nombre completo|nombre del paciente|apellidos?|paciente|` +
-  `שם פרטי|שם משפחה|שם מלא|שם ה?(?:מטופלת?|לקוחה?|עובדת?|חולה|אב|אם|ילדה?|תלמידה?|מבוטחת?)|מטופלת?|לקוחה?|לכבוד)|` +
+  `שם פרטי|שם משפחה|שם מלא|שם ה?(?:מטופלת?|לקוחה?|עובדת?|חולה|אב|אם|ילדה?|תלמידה?|מבוטחת?)|ה?מטופלת?|ה?לקוחה?|לכבוד|ה?רופאה?|ה?מנהלת?(?: ה?[א-ת]+)?|איש קשר(?: [א-ת]+){0,3}|אנשי קשר|על ידי|לידי)|` +
   `${FIELD_START}${SP}*(?:name|nom|nombre|שם))`;
 
 /** Words that start the next field when a form puts several on one line. */
@@ -34,7 +35,7 @@ const NEXT_FIELD =
 const NAME_WORD = `(?!${NEXT_FIELD}${R})(?![\\p{L}]+${SP}?:)[\\p{L}][\\p{L}\\p{M}'’.\\-]*`;
 
 const NAME_RE = new RegExp(
-  `${NAME_LABEL}${SP}*:\\s{0,3}(${NAME_WORD}(?:,?${SP}${NAME_WORD}){0,3})`,
+  `${NAME_LABEL}${SP}*:\\s{0,3}(?:${HEBREW_TITLE}${SP})?(${NAME_WORD}(?:,?${SP}${NAME_WORD}){0,3})`,
   "gdiu"
 );
 
@@ -46,7 +47,7 @@ const ADDRESS_RE = new RegExp(
 
 const REFERENCE_RE = new RegExp(
   `${L}(?:mrn|nino|vin|tin|ein|itin|(?:medical record|patient|member|policy|insurance|claim|case|customer|client|employee|student|account|acct|subscriber|health card|tax|national insurance|chart)${SP}?(?:id|no|number|nr|num|#)|` +
-    `(?:policy|claim|account|acct))\\.?${SP}*[:#]${SP}*#?((?=[A-Z\\-/]*\\d)[A-Z0-9][A-Z0-9/\\-]{3,24})${R}`,
+    `(?:policy|claim|account|acct))\\.?${SP}*[:#]\\s{0,3}#?((?=[A-Z\\-/]*\\d)[A-Z0-9][A-Z0-9/\\-]{3,24})${R}`,
   "gdiu"
 );
 
@@ -92,6 +93,7 @@ function trimToName(match: PIIMatch): PIIMatch[] {
 export function findLabelledValues(text: string): PIIMatch[] {
   return [
     ...capture(NAME_RE, text, "person").flatMap(trimToName),
+    ...findTitledHebrewPeople(text),
     ...capture(ADDRESS_RE, text, "place"),
     ...capture(REFERENCE_RE, text, "accountNumber", (v) => (v.match(/\d/g) ?? []).length >= 3),
   ];

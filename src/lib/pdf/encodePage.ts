@@ -15,6 +15,8 @@ export interface PageEncoding {
   kind: PageEncodingKind;
   bytes: Uint8Array;
   mimeType: string;
+  /** For PNG pages, the same picture in the form a PDF stores: zlib-compressed RGB. */
+  pixels?: { width: number; height: number; deflated: Uint8Array };
 }
 
 const JPEG_QUALITY = 0.82;
@@ -86,5 +88,26 @@ export async function encodePage(
     kind: actualKind,
     bytes: new Uint8Array(await blob.arrayBuffer()),
     mimeType: blob.type || mimeType,
+    ...(actualKind === "png" ? { pixels: await compressPixels(canvas) } : {}),
   };
+}
+
+/** Undefined where the browser lacks CompressionStream; the PNG is used instead. */
+async function compressPixels(canvas: HTMLCanvasElement): Promise<PageEncoding["pixels"]> {
+  const ctx = canvas.getContext("2d");
+  if (!ctx || typeof CompressionStream === "undefined") return undefined;
+
+  const { width, height } = canvas;
+  const rgba = ctx.getImageData(0, 0, width, height).data;
+  // pdf.js paints the page white first, so alpha is always full and can go.
+  const rgb = new Uint8Array(width * height * 3);
+  for (let from = 0, to = 0; from < rgba.length; from += 4, to += 3) {
+    rgb[to] = rgba[from];
+    rgb[to + 1] = rgba[from + 1];
+    rgb[to + 2] = rgba[from + 2];
+  }
+
+  // "deflate" is the zlib format, which is what FlateDecode expects.
+  const stream = new Blob([rgb]).stream().pipeThrough(new CompressionStream("deflate"));
+  return { width, height, deflated: new Uint8Array(await new Response(stream).arrayBuffer()) };
 }

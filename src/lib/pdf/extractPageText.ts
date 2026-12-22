@@ -1,6 +1,7 @@
 import { Util } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { PDFPageProxy, PageViewport } from "pdfjs-dist";
 import { TextViewBuilder, type TextView } from "../pipeline/offsetMap";
+import { toReadingOrder } from "./visualOrder";
 import { frameFromMatrix, itemGap, containsRtl, type ItemFrame } from "./geometry";
 
 export interface PdfTextItem {
@@ -44,6 +45,9 @@ const LINE_GAP_RATIO = 0.5;
 // "054-399" + "0303" would split one phone number into two unmatched halves.
 const NUMERIC_GAP_RATIO = 0.35;
 
+/** Justified text stretches its spaces, but nowhere near this far. */
+const COLUMN_GAP_RATIO = 2;
+
 const NUMERIC_EDGE_RE = /^[\d.,\-/]+$/;
 
 function endsWithSpace(text: string): boolean {
@@ -82,6 +86,13 @@ function separatorBetween(
   // offset, which is the one thing this function must never do.
   if (endsWithSpace(prev.str) || startsWithSpace(nextStr)) return "";
 
+  // A jump back along the line: the next run of a right-to-left line sits to the
+  // left of this one. Joining them would glue two words, or two table cells.
+  if (gap.along < -prev.frame.widthDev) {
+    const leftGap = -gap.along - prev.frame.widthDev - nextFrame.widthDev;
+    return leftGap > SPACE_GAP_RATIO * prev.frame.emDev ? " " : "";
+  }
+
   // Zero or negative advance means kerning or an overlapping run: same word.
   if (gap.along <= 0) return "";
 
@@ -102,8 +113,11 @@ export async function extractPageText(
   let previous: PdfTextItem | null = null;
   let previousHadEol = false;
 
-  for (const raw of content.items) {
-    if (!("str" in raw)) continue;
+  const runs = content.items.filter((item) => "str" in item);
+  const strings = toReadingOrder(runs.map((run) => run.str));
+
+  for (const [index, run] of runs.entries()) {
+    const raw = { ...run, str: strings[index] };
 
     if (raw.str.length > 0) {
       const combined = Util.transform(viewport.transform, raw.transform);
@@ -118,7 +132,10 @@ export async function extractPageText(
       // item list itself, not a byte range in a file.
       const ref = items.length;
       const start = builder.currentLength;
-      builder.push(raw.str, ref, ref + 1, ref);
+      // A very wide space is the gap between two table columns. As a plain space
+      // it let numbers in neighbouring cells ("140", "136-145") read as a phone.
+      const isColumnGap = raw.str === " " && frame.widthDev > COLUMN_GAP_RATIO * frame.emDev;
+      builder.push(isColumnGap ? "\t" : raw.str, ref, ref + 1, ref);
 
       const item: PdfTextItem = {
         str: raw.str,

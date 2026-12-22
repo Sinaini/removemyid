@@ -33,6 +33,17 @@ import type {
   ReplacementMode,
 } from "@removemyid/core";
 
+/** A box the user drew on a page. Coordinates are fractions of the page size. */
+export interface ManualRegion {
+  id: string;
+  /** 0 for an image, otherwise the 1-based page. */
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** One stretch of text the detectors read, shown on the review screen. */
 export interface ReviewSection {
   /** 0 for unpaged formats, otherwise the 1-based page. */

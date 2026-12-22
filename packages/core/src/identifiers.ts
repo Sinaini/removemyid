@@ -195,7 +195,8 @@ export function findSecrets(text: string): PIIMatch[] {
 
 // --------------------------------------------------------------- National ID
 
-const IL_ID_RE = /(?<!\d)\d{9}(?!\d)/g;
+// Not inside a longer code: "BCB778104455X" is an account number.
+const IL_ID_RE = /(?<![A-Za-z0-9])\d{9}(?![A-Za-z0-9])/g;
 
 /**
  * Israeli teudat zehut check digit: alternating weights of 1 and 2, digits of

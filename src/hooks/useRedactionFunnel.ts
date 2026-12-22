@@ -19,6 +19,7 @@ import type {
   RedactionOptions,
   RedactionSummary,
   ReplacementMode,
+  ManualRegion,
   ManualSpan,
   ReviewSection,
   UploadedFile,
@@ -71,6 +72,8 @@ export function useRedactionFunnel() {
   const [warnings, setWarnings] = useState<RedactionWarning[]>([]);
   const [staleOutput, setStaleOutput] = useState(false);
   const [replacementMode, setReplacementModeState] = useState<ReplacementMode>("redacted");
+  const [pages, setPages] = useState<Blob[]>([]);
+  const [regions, setRegions] = useState<ManualRegion[]>([]);
   const [review, setReview] = useState<ReviewSection[]>([]);
   const [progress, setProgress] = useState<RedactionProgress | null>(null);
   // Words to hide wherever they appear, one per line. Never stored: a saved list
@@ -88,6 +91,7 @@ export function useRedactionFunnel() {
   // render-time snapshot would be stale.
   const excludedRef = useRef<Set<string>>(new Set());
   const manualRef = useRef<ManualSpan[]>([]);
+  const regionsRef = useRef<ManualRegion[]>([]);
   const runIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -114,6 +118,8 @@ export function useRedactionFunnel() {
     excludedRef.current = new Set();
     setManualSpans([]);
     manualRef.current = [];
+    setRegions([]);
+    regionsRef.current = [];
   };
 
   const clearFile = () => {
@@ -135,6 +141,7 @@ export function useRedactionFunnel() {
     setStaleOutput(false);
     setReplacementModeState("redacted");
     setReview([]);
+    setPages([]);
     setAlwaysTerms("");
   };
 
@@ -205,6 +212,7 @@ export function useRedactionFunnel() {
         warnings?: RedactionWarning[];
         sourceText?: string;
         review?: ReviewSection[];
+        pages?: Blob[];
       };
 
       // Dispatch on what the file actually is, not on the browser's MIME guess.
@@ -218,6 +226,7 @@ export function useRedactionFunnel() {
       const runOptions = {
         replacementMode: mode,
         manualSpans: spans,
+        regions: regionsRef.current,
         signal: abort.signal,
         onProgress,
       };
@@ -250,6 +259,7 @@ export function useRedactionFunnel() {
 
       if (!isCurrent()) return;
 
+      setPages(result.pages ?? []);
       setReview(
         result.review ??
           (result.sourceText === undefined
@@ -413,6 +423,28 @@ export function useRedactionFunnel() {
     );
   };
 
+  const updateRegions = (next: ManualRegion[]) => {
+    if (!uploadedFile) return;
+    regionsRef.current = next;
+    setRegions(next);
+    void runRedaction(
+      uploadedFile,
+      options,
+      excludedRef.current,
+      true,
+      replacementMode,
+      manualRef.current
+    );
+  };
+
+  const handleAddRegion = (region: Omit<ManualRegion, "id">) => {
+    trackEvent("manual_region_added");
+    updateRegions([...regionsRef.current, { ...region, id: generateId() }]);
+  };
+
+  const handleRemoveRegion = (id: string) =>
+    updateRegions(regionsRef.current.filter((region) => region.id !== id));
+
   /** Undo a manual redaction by deleting the span, not by excluding its match. */
   const handleRemoveManual = (id: string) => {
     if (!uploadedFile) return;
@@ -476,6 +508,10 @@ export function useRedactionFunnel() {
     setReplacementMode,
     isRasterOutput,
     review,
+    pages,
+    regions,
+    handleAddRegion,
+    handleRemoveRegion,
     progress,
     canPreview,
     alwaysTerms,

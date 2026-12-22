@@ -26,6 +26,13 @@ export default function ResultsRoute({ funnel }: ResultsRouteProps) {
       isRasterOutput={funnel.isRasterOutput}
       onReplacementModeChange={funnel.setReplacementMode}
       review={funnel.review}
+      pages={funnel.pages}
+      // From the result, not the filename: a box numbered for the wrong format
+      // would be left out of the file without any sign of it.
+      paged={funnel.review.some((section) => section.page > 0)}
+      regions={funnel.regions}
+      onAddRegion={funnel.handleAddRegion}
+      onRemoveRegion={funnel.handleRemoveRegion}
       progress={funnel.progress}
       canPreview={funnel.canPreview}
       onCancel={funnel.handleCancel}

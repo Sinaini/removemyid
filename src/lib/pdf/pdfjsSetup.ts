@@ -1,4 +1,4 @@
-import { GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { GlobalWorkerOptions, PDFWorker } from "pdfjs-dist/legacy/build/pdf.mjs";
 import pdfWorkerSrc from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 
 // pdf.js's `PDFPageProxy.getTextContent()` does `for await (const value of
@@ -34,3 +34,14 @@ if (
 // parsing) on older mobile browsers. The legacy build targets environments
 // without full support for the newest JavaScript features.
 GlobalWorkerOptions.workerSrc = pdfWorkerSrc;
+
+let sharedWorker: PDFWorker | null = null;
+
+/**
+ * One parser for the session. By default pdf.js starts a worker per document and
+ * stops it afterwards, and starting it is most of the time a small edit takes.
+ */
+export function getPdfWorker(): PDFWorker {
+  if (!sharedWorker || sharedWorker.destroyed) sharedWorker = new PDFWorker();
+  return sharedWorker;
+}

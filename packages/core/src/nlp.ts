@@ -1,6 +1,7 @@
 import nlp from "compromise";
 import type { PIICategory, PIIMatch } from "./types";
 import { findStreetAddresses } from "./addresses";
+import { findHebrewCities, findHebrewPeople } from "./hebrew";
 
 /** Runs of text between delimiters, starting at a letter. */
 const PIECE_RE = /(?<![\p{L}\p{N}@_])\p{L}[^,;|"\t\r\n:=<>(){}[\]]*/gu;
@@ -79,13 +80,36 @@ function run(text: string, pick: (doc: ReturnType<typeof nlp>) => CompromiseMatc
   return extractMatches(matches, text, category);
 }
 
+const FOREIGN_WORDS = new Set(
+  "para como este esta pour avec dans sont cette sind wird nach oder nicht eine einer".split(" ")
+);
+const SHORT_PLACES = new Set(["uk", "usa", "uae", "nyc"]);
+
+/**
+ * The model reads other languages as English and takes small words for names:
+ * German "ist" and "den" as places, French "santé" as a person. A lone
+ * lower-case word that is very short or accented is never a real find.
+ */
+function isForeignWord(text: string): boolean {
+  if (/\s/.test(text) || text !== text.toLowerCase() || SHORT_PLACES.has(text)) return false;
+  return text.length <= 3 || FOREIGN_WORDS.has(text) || /[^\x20-\x7e]/.test(text);
+}
+
 export function findPeople(text: string): PIIMatch[] {
-  return run(text, (doc) => doc.people().json({ offset: true }) as CompromiseMatch[], "person");
+  return [
+    ...findHebrewPeople(text),
+    ...run(text, (doc) => doc.people().json({ offset: true }) as CompromiseMatch[], "person").filter(
+      (m) => !isForeignWord(m.text)
+    ),
+  ];
 }
 
 export function findPlaces(text: string): PIIMatch[] {
   return [
     ...findStreetAddresses(text),
-    ...run(text, (doc) => doc.places().json({ offset: true }) as CompromiseMatch[], "place"),
+    ...findHebrewCities(text),
+    ...run(text, (doc) => doc.places().json({ offset: true }) as CompromiseMatch[], "place").filter(
+      (m) => !isForeignWord(m.text)
+    ),
   ];
 }

@@ -42,6 +42,7 @@ Most "redact my PDF" tools are a file upload to someone else's server. RemoveMyI
 - **Choose how values are replaced:** the literal `[REDACTED]`, category labels (`[EMAIL]`, `[NAME]`), or consistent pseudonyms (`[PERSON_1]`) where the same value always maps to the same token, so a redacted dataset stays analysable and joinable
 - **Format-tolerant phone matching:** typing `0543990303` will find `054-3990303`, `+1 (415) 555-2671`, etc. in the file regardless of how it's formatted
 - **Fine-grained control:** toggle any category on/off, or target specific values only (e.g. redact just one name, leave the rest) — comma-separated lists supported
+- **Draw boxes:** cover a signature, a face or handwriting on any PDF page or image
 - **Always hide these words:** list names, clients or codenames to remove wherever they appear, whatever the detectors think
 - **Review it yourself:** the results screen shows the text of the document, page by page for PDFs and scans, with every match highlighted in place. Click a highlight to keep it (and click again to change your mind), or select any text the detectors missed and redact it — one occurrence or every occurrence. Detection is heuristic, so this is the escape hatch that makes it trustworthy
 - **Transparent results:** the results screen shows exactly what was found and redacted per category, not just a count
@@ -118,7 +119,7 @@ src/
 - Detection is regex/NLP-based, not a trained ML model — it will miss some formats and occasionally over- or under-match. Treat it as a strong first pass, not a compliance guarantee.
 - PDF redaction rasterizes every page to an image. This is the tradeoff for guaranteeing no residual text — it also means the output PDF loses selectable text and any vector content.
 - Large multi-page PDFs are slower, since each page does a full canvas render + PNG encode + embed.
-- Image redaction depends on OCR accuracy: blurry, low-contrast, handwritten, or heavily stylized text may be missed entirely. OCR text recognition covers English, Hebrew, Spanish, French, and German, but the name/place detector (compromise.js) is English-only, so names and addresses in other languages won't be caught — only the regex-based categories (email, phone, credit card, SSN, date) are language-independent. Redaction boxes cover whole OCR-recognized words, which can be coarser than the PDF path's character-precise boxes.
+- Image redaction depends on OCR accuracy: blurry, low-contrast, handwritten, or heavily stylized text may be missed entirely. OCR text recognition covers English, Hebrew, Spanish, French, and German, but the name/place detector (compromise.js) is English-only. Hebrew names and cities are matched from a list of common ones, and street addresses are recognised in English, Hebrew, German, French and Spanish. Other names are found only when a label such as "Name:" or "Nombre:" introduces them. Redaction boxes cover whole OCR-recognized words, which can be coarser than the PDF path's character-precise boxes.
 
 ## Contributing
 

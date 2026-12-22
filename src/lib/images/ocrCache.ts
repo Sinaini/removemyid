@@ -7,24 +7,27 @@ import { flattenWords, type OcrText } from "./ocrText";
 // second recognition isn't guaranteed to return identical text.
 //
 // Keyed weakly by the File, so the text is released with the file.
-const cache = new WeakMap<File, Map<string, OcrText>>();
+const cache = new WeakMap<File, Map<number, OcrText>>();
 
-/** `canvas` must hold the untouched page: nothing may be drawn on it before this. */
+/**
+ * `getCanvas` is called only when the page hasn't been read yet, and must return
+ * the untouched page: nothing may be drawn on it before this.
+ */
 export async function recognizeCached(
   file: File,
   page: number,
-  canvas: HTMLCanvasElement
+  getCanvas: () => HTMLCanvasElement | Promise<HTMLCanvasElement>
 ): Promise<OcrText> {
-  const pages = cache.get(file) ?? new Map<string, OcrText>();
+  const pages = cache.get(file) ?? new Map<number, OcrText>();
   cache.set(file, pages);
 
-  const key = `${page}:${canvas.width}x${canvas.height}`;
-  const known = pages.get(key);
+  const known = pages.get(page);
   if (known) return known;
 
+  const canvas = await getCanvas();
   const worker = await getOcrWorker();
   const { data } = await worker.recognize(canvas, {}, { blocks: true });
   const result = flattenWords(data);
-  pages.set(key, result);
+  pages.set(page, result);
   return result;
 }
