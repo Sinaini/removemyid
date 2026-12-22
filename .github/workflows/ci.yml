@@ -20,5 +20,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      # Pre-rendering runs the waitlist form, which throws without a form ID.
+      # This build is never deployed, so a placeholder is enough.
       - run: npm run build
+        env:
+          VITE_FORMSPREE_FORM_ID: your-formspree-form-id
       - run: npm run build:packages
