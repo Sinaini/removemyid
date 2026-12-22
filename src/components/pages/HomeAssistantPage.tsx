@@ -116,6 +116,33 @@ function NetworkDiagram() {
   );
 }
 
+/** Lines copied from the add-on's log on a real Home Assistant. */
+const LOG_LINES = [
+  ["always redact: 7 term(s), never redact: 0 term(s)", ""],
+  ["POST /v1/chat/completions -> ", "pseudonymised 6 (manual=6)"],
+  ["POST /v1/chat/completions -> ", "pseudonymised 7 (manual=7)"],
+  ["POST /v1/chat/completions -> ", "pseudonymised 11 (manual=9, email=1, phone=1)"],
+  ["POST /v1/chat/completions -> ", "pseudonymised 13 (manual=9, email=2, phone=2)"],
+];
+
+function LogPanel() {
+  return (
+    <figure className="mx-auto mt-10 max-w-3xl">
+      <div className="rounded-2xl border border-ink-800 bg-ink-900/40 p-5 font-mono text-xs leading-relaxed text-ink-400 sm:p-6 sm:text-sm">
+        {LOG_LINES.map(([request, hidden], i) => (
+          <p key={i} className="mt-3 first:mt-0 sm:mt-1.5">
+            {request}
+            {hidden && <span className="block text-signal-300 sm:inline">{hidden}</span>}
+          </p>
+        ))}
+      </div>
+      <figcaption className="mt-3 text-center text-xs text-ink-400">
+        From a real Home Assistant. “manual” counts matches from your own list.
+      </figcaption>
+    </figure>
+  );
+}
+
 /** Large tagline whose words light up one by one as they scroll past. */
 function TaglineReveal({ text }: { text: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
@@ -290,6 +317,14 @@ export default function HomeAssistantPage() {
           The swap happens before anything leaves home
         </h2>
         <NetworkDiagram />
+      </section>
+
+      <section className="mt-24">
+        <h2 className="text-center text-2xl font-semibold tracking-tight text-ink-50">See what was hidden, request by request</h2>
+        <p className="mx-auto mt-4 max-w-[680px] text-center text-ink-300 [text-wrap:pretty]">
+          The add-on's log counts what it hid in each request. The values themselves are never written down.
+        </p>
+        <LogPanel />
       </section>
 
       <section className="mt-24">
