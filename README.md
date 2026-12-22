@@ -23,7 +23,7 @@ actually leaks:
 | Package | For | What it does |
 |---|---|---|
 | [Web app](https://www.removemyid.com) | Anyone | Redact `.txt`, `.csv`, `.pdf`, `.docx` and images in the browser |
-| [Browser extension](packages/extension) | ChatGPT, Claude, Gemini, Copilot… users | Hides personal data in what you paste and send, shows real values in answers |
+| [Browser extension](packages/extension) ([Chrome Web Store](https://chromewebstore.google.com/detail/removemyid-private-ai/ghapehbnadeoeopicgkfnnghmnpcfokg)) | ChatGPT, Claude, Gemini, Copilot… users | Hides personal data in what you paste and send, shows real values in answers |
 | [LLM proxy](packages/proxy) | Developers, companies | Drop-in base URL that pseudonymises requests and restores responses (streaming included) |
 | [Home Assistant add-on](homeassistant/removemyid_proxy) | Smart homes | Keeps family names and your address out of cloud Assist prompts |
 | [CLI and MCP server](packages/cli) | Claude Code, Cursor, scripts | Agents read files as `[PERSON_1]`, and written files get real values back on disk |

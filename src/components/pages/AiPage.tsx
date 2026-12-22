@@ -3,6 +3,7 @@ import { PanelTop, Server, Home, Terminal, Package, ArrowRight } from "lucide-re
 import type { LucideIcon } from "lucide-react";
 import { PROFESSIONS } from "../../lib/professions";
 import { trackEvent } from "../../lib/analytics";
+import { CHROME_STORE_URL } from "../../lib/links";
 
 const REPO = "https://github.com/Sinaini/removemyid";
 
@@ -14,16 +15,19 @@ interface Tool {
   code?: string;
   href: string;
   cta: string;
+  /** The one most visitors want, shown as a button. */
+  primary?: boolean;
 }
 
 const TOOLS: Tool[] = [
   {
     icon: PanelTop,
     name: "Browser extension",
-    who: "For anyone using ChatGPT, Claude, Gemini, Copilot or Perplexity",
+    who: "For ChatGPT, Claude, Gemini, Microsoft Copilot, Mistral Le Chat, Perplexity and DeepSeek",
     what: "Pasted text is cleaned before the chat box sees it, typed messages are checked when you hit send, and answers show the real values again. The mapping is kept in memory and forgotten when the browser closes.",
-    href: `${REPO}/tree/master/packages/extension`,
-    cta: "Install from GitHub (Chrome Web Store listing coming)",
+    href: CHROME_STORE_URL,
+    cta: "Add to Chrome, free",
+    primary: true,
   },
   {
     icon: Server,
@@ -77,7 +81,7 @@ export default function AiPage() {
       </div>
 
       <div className="mt-14 space-y-5">
-        {TOOLS.map(({ icon: Icon, name, who, what, code, href, cta }) => (
+        {TOOLS.map(({ icon: Icon, name, who, what, code, href, cta, primary }) => (
           <article key={name} className="rounded-2xl border border-ink-800 bg-ink-900/40 p-6 sm:p-7">
             <div className="flex items-start gap-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-signal-400/15 text-signal-400">
@@ -96,7 +100,11 @@ export default function AiPage() {
                   href={href}
                   {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
                   onClick={() => trackEvent("ai_tool_link_clicked", { tool: name })}
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-signal-400 hover:text-signal-300"
+                  className={`mt-4 inline-flex items-center gap-1.5 text-sm font-medium transition ${
+                    primary
+                      ? "rounded-lg bg-signal-500 px-4 py-2 text-accent-ink hover:bg-signal-400"
+                      : "text-signal-400 hover:text-signal-300"
+                  }`}
                 >
                   {cta} <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
                 </a>
