@@ -14,6 +14,8 @@ export interface Profession {
   /** Extra terms the sample needs hidden that a detector can't know. */
   alwaysRedact?: string[];
   metaDescription: string;
+  /** Task pages this profession is likely to need. */
+  related?: { to: string; label: string }[];
 }
 
 export const PROFESSIONS: Profession[] = [
@@ -48,6 +50,7 @@ export const PROFESSIONS: Profession[] = [
       "Summarise the dispute: our client Dana Levi (ID 039337423) claims Acme Holdings breached the lease signed 12/03/2024 for 14 Herzl St.",
     alwaysRedact: ["Acme Holdings", "14 Herzl St"],
     metaDescription: "Use generative AI on client matters without disclosing client names or case details. Local, open source.",
+    related: [{ to: "/redact-word-document", label: "Redact a Word document and keep it editable" }],
   },
   {
     slug: "therapists",
@@ -78,6 +81,10 @@ export const PROFESSIONS: Profession[] = [
     sample:
       "Reconcile: transfer of 12,400 from IL62 0108 0000 0009 9999 999 (Rina Katz) to card 4111 1111 1111 1111 on 03/11. Flag anything unusual.",
     metaDescription: "Use AI on financial records without exposing IBANs, card numbers or client names.",
+    related: [
+      { to: "/redact-bank-statement", label: "Redact a bank statement before you share it" },
+      { to: "/guides/is-it-safe-to-upload-tax-documents-to-chatgpt", label: "Is it safe to upload tax documents to ChatGPT?" },
+    ],
   },
   {
     slug: "hr",

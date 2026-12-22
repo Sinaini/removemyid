@@ -2,35 +2,13 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useCallback } from "react";
 import type { RedactionOptions, UploadedFile } from "../../types";
-import { TOOL_PAGES, sampleParts, toolOptions, type ToolPageContent, type ToolSlug } from "../../lib/toolPages";
+import { TOOL_PAGES, toolOptions, type ToolPageContent, type ToolSlug } from "../../lib/toolPages";
+import BeforeAfter from "../shared/BeforeAfter";
 import Faq from "../shared/Faq";
 import FileDropzone from "../shared/FileDropzone";
 import TaglineReveal from "../shared/TaglineReveal";
 
 const HEADING = "text-center text-2xl font-semibold tracking-tight text-ink-50 [text-wrap:balance]";
-
-/** A sheet of paper, so it stays white in both themes. */
-function Sheet({ label, sample, redacted }: { label: string; sample: ToolPageContent["sample"]; redacted?: boolean }) {
-  return (
-    <figure>
-      <figcaption className="text-sm font-medium text-ink-300">{label}</figcaption>
-      <div className="mt-3 rounded-lg border border-ink-700 bg-white p-5 text-slate-900 sm:p-6">
-        <p className="font-semibold">{sample.title}</p>
-        <p className="mt-3 whitespace-pre-line text-sm leading-7">
-          {sampleParts(sample.text).map(({ text, hidden }, i) =>
-            hidden && redacted ? (
-              <span key={i} role="img" aria-label="redacted" className="break-all bg-black text-black select-none">
-                {"█".repeat(text.length)}
-              </span>
-            ) : (
-              <span key={i}>{text}</span>
-            )
-          )}
-        </p>
-      </div>
-    </figure>
-  );
-}
 
 interface ToolPageProps {
   slug: ToolSlug;
@@ -58,11 +36,7 @@ export default function ToolPage({ slug, onFile }: ToolPageProps) {
       </section>
 
       <section className="mt-24">
-        <div className="grid gap-6 md:grid-cols-2">
-          <Sheet label="Before" sample={page.sample} />
-          <Sheet label="After" sample={page.sample} redacted />
-        </div>
-        <p className="mt-4 text-center text-sm text-ink-400">{page.sample.caption}</p>
+        <BeforeAfter sample={page.sample} />
       </section>
 
       <section className="mt-24">
@@ -131,9 +105,11 @@ export default function ToolPage({ slug, onFile }: ToolPageProps) {
       </section>
 
       <div className="mt-12 space-y-3 text-center text-sm">
-        <p>
-          <Link to={page.related.to} className="text-signal-400 hover:text-signal-300">{page.related.label}</Link>
-        </p>
+        {page.related.map(({ to, label }) => (
+          <p key={to}>
+            <Link to={to} className="text-signal-400 hover:text-signal-300">{label}</Link>
+          </p>
+        ))}
         <p>
           <Link to="/ai" className="text-signal-400 hover:text-signal-300">
             Using ChatGPT, Claude or Gemini? Hide names in your chats too

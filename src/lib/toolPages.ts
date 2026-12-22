@@ -16,6 +16,8 @@ export interface ToolPageContent {
     /** `{{double braces}}` mark what gets hidden. toolPages.test.ts checks that against the real engine. */
     text: string;
     caption: string;
+    /** The download is still text, so hidden values become this instead of a black box. */
+    placeholder?: string;
   };
   benefitsTitle: string;
   benefits: { title: string; body: string }[];
@@ -25,7 +27,7 @@ export interface ToolPageContent {
   faq: { q: string; a: string }[];
   tagline: string;
   closing: string;
-  related: { to: string; label: string };
+  related: { to: string; label: string }[];
 }
 
 const HOW_TO_VERIFY =
@@ -95,7 +97,73 @@ export const TOOL_PAGES = {
     ],
     tagline: "Share the document. Keep the people in it to yourself.",
     closing: "Free, no account, and the file stays on your device.",
-    related: { to: "/redact-bank-statement", label: "Redacting a bank statement? See what to hide and what to leave" },
+    related: [{ to: "/redact-bank-statement", label: "Redacting a bank statement? See what to hide and what to leave" }],
+  },
+  "redact-word-document": {
+    headline: ["Redact a Word document,", "and keep it editable"],
+    subhead:
+      "Names, contact details and ID numbers are replaced in the text itself, along with the ones hiding in comments, headers and tracked changes. You get a normal .docx back, and nothing is uploaded.",
+    dropLabel: "Drop your .docx here, or click to choose it",
+    sample: {
+      title: "Consulting agreement",
+      text: "This agreement is between Northwind Ltd and {{Emily Carter}}.\nAddress: {{482 Maple Avenue, Portland, OR 97205}}\nEmail: {{emily.carter@example.com}}\nPhone: {{(415) 555-0134}}\nFee: $4,750, due within 30 days",
+      caption: "The wording stays editable. Company names stay too, unless you add them to your list.",
+      placeholder: "[REDACTED]",
+    },
+    benefitsTitle: "Word files remember more than they show",
+    benefits: [
+      {
+        title: "Hidden text is checked too",
+        body: "Headers, footnotes, comments, deleted text in tracked changes, link addresses and picture descriptions all go through the same check as the page.",
+      },
+      {
+        title: "Your name comes off the file",
+        body: "The author, the names on comments and tracked changes, the document properties and the saved preview of page one are removed.",
+      },
+      {
+        title: "Still a Word document",
+        body: "Layout, tables and styles stay as they were. Edit the result, send it on, or give it to an AI that reads text better than images.",
+      },
+    ],
+    steps: [
+      { title: "Choose your .docx", body: "Up to 25 MB. It opens in this browser tab and goes nowhere else." },
+      { title: "Pick what to hide", body: "The usual personal details are already selected. Add clients, companies or codenames of your own." },
+      { title: "Check it and download", body: "Read the text with every match highlighted, choose how values are replaced, and save the new file." },
+    ],
+    faq: [
+      {
+        q: "Can I redact in Microsoft Word itself?",
+        a: "Word has no redaction tool. Black highlighting or a black shape only covers the words, and anyone can remove it. Word's Document Inspector clears properties and comments, but it doesn't look for names or numbers in your text. You can delete each one by hand, or let a tool replace them.",
+      },
+      { q: "Is my document uploaded anywhere?", a: HOW_TO_VERIFY },
+      {
+        q: "Can the original text be recovered?",
+        a: "Not the values that were replaced. They are overwritten in the file, not covered. Pictures and embedded files are the exception: they are left as they are, and the results screen warns you when there are any.",
+      },
+      {
+        q: "What happens to comments and tracked changes?",
+        a: "They stay in the document, with personal details replaced and the authors' names removed. If the reader shouldn't see them at all, accept the changes and delete the comments in Word first.",
+      },
+      {
+        q: "Does it check pictures inside the document?",
+        a: "No. If a picture shows a signature, a scan or a screenshot with personal details, save the document as a PDF and redact that instead. PDF pages are read as images as well as text.",
+      },
+      {
+        q: "Does it work with old .doc files?",
+        a: "Only with .docx. Open the old file in Word or Google Docs, save it as .docx, and redact that copy.",
+      },
+      {
+        q: "What should I choose before giving the document to an AI?",
+        a: "Pick consistent pseudonyms on the results screen. Each person becomes [PERSON_1], [PERSON_2] and so on, so the assistant can still follow who does what. If dates matter, as they do in most contracts, switch off date hiding before you start.",
+      },
+      {
+        q: "Will it catch everything?",
+        a: "No tool does. Unusual names are the most likely to be missed, and company names are not hidden unless you list them. Read the review before you download, and select anything else you want gone.",
+      },
+    ],
+    tagline: "Send the contract. Leave out who signed it, who edited it and who left a comment.",
+    closing: "Free, no account, and the document stays on your device.",
+    related: [{ to: "/redact-pdf", label: "Is your document a PDF or a scan? Redact a PDF" }],
   },
   "redact-bank-statement": {
     headline: ["Redact a bank statement,", "keep the figures that matter"],
@@ -178,7 +246,10 @@ export const TOOL_PAGES = {
     ],
     tagline: "They asked about your income. They didn't ask where you had lunch.",
     closing: "Free, no account, and the statement stays on your device.",
-    related: { to: "/redact-pdf", label: "Have another kind of document? Redact any PDF" },
+    related: [
+      { to: "/guides/is-it-safe-to-upload-tax-documents-to-chatgpt", label: "Is it safe to upload tax documents to ChatGPT?" },
+      { to: "/redact-pdf", label: "Have another kind of document? Redact any PDF" },
+    ],
   },
 } satisfies Record<string, ToolPageContent>;
 

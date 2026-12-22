@@ -12,6 +12,7 @@ import { useRouteMeta } from "./hooks/useRouteMeta";
 import type { RedactionOptions, UploadedFile } from "./types";
 
 const ToolPage = lazy(() => import("./components/pages/ToolPage"));
+const GuidePage = lazy(() => import("./components/pages/GuidePage"));
 const NotFoundPage = lazy(() => import("./components/pages/NotFoundPage"));
 const AiPage = lazy(() => import("./components/pages/AiPage"));
 const TeamsPage = lazy(() => import("./components/pages/TeamsPage"));
@@ -69,6 +70,8 @@ function App() {
           <Route path="/results" element={<ResultsRoute funnel={funnel} />} />
           <Route path="/redact-pdf" element={<ToolPage slug="redact-pdf" onFile={startWithFile} />} />
           <Route path="/redact-bank-statement" element={<ToolPage slug="redact-bank-statement" onFile={startWithFile} />} />
+          <Route path="/redact-word-document" element={<ToolPage slug="redact-word-document" onFile={startWithFile} />} />
+          <Route path="/guides/:slug" element={<GuidePage onFile={startWithFile} />} />
           <Route path="/ai" element={<AiPage />} />
           <Route path="/teams" element={<TeamsPage />} />
           <Route path="/home-assistant" element={<HomeAssistantPage />} />
